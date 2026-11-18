@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>TEKI</title>
+  <rect width="64" height="64" rx="15" fill="#17171a"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" fill="none" stroke="#2a2a2f" stroke-width="1.5"/>
+  <g transform="translate(0 0.5)" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 17H28" stroke="#0277bd"/>
+    <path d="M18 17V48" stroke="#0277bd"/>
+    <path d="M37 17H56" stroke="#f4f4f5"/>
+    <path d="M37 17V47H56" stroke="#f4f4f5"/>
+    <path d="M37 32H52" stroke="#f4f4f5"/>
+  </g>
+</svg>

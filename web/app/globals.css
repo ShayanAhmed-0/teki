@@ -1,0 +1,549 @@
+@import "tailwindcss";
+
+:root {
+  /* Carbon: neutral near-black. Blue appears only in the logo's T and in accents. */
+  --background: #0e0e10;
+  --foreground: #e4e4e7;
+  color-scheme: dark;
+  /* Logo colours (TekiWordmark). The landing page's light theme overrides them below. */
+  --logo-t: #0277bd;
+  --logo-word: #f4f4f5;
+  --logo-glow: 0.05;
+}
+
+/* Brand blue, built around the logo's deep blue (600 = #0277bd, primary buttons) and a soft "signal" blue
+   (400 = #3b9ad3, links and citations on dark). Use brand-* instead of indigo/violet/fuchsia. */
+@theme {
+  --color-brand-50: #eef7fc;
+  --color-brand-100: #d6ecf8;
+  --color-brand-200: #b0daf1;
+  --color-brand-300: #7cc0e8;
+  --color-brand-400: #3b9ad3;
+  --color-brand-500: #0288d1;
+  --color-brand-600: #0277bd;
+  --color-brand-700: #03659f;
+  --color-brand-800: #0c4a6e;
+  --color-brand-900: #0b3a55;
+  --color-brand-950: #072536;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /* Landing-page tokens (switch with html[data-theme]); see "Landing page" below. */
+  --color-l-bg: var(--l-bg);
+  --color-l-bg-2: var(--l-bg-2);
+  --color-l-fg: var(--l-fg);
+  --color-l-text: var(--l-text);
+  --color-l-muted: var(--l-muted);
+  --color-l-faint: var(--l-faint);
+  --color-l-dim: var(--l-dim);
+  --color-l-line: var(--l-line);
+  --color-l-line-strong: var(--l-line-strong);
+  --color-l-panel: var(--l-panel);
+  --color-l-surface: var(--l-surface);
+  --color-l-accent: var(--l-accent);
+  --color-l-glass: var(--l-glass);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  overflow: hidden;
+}
+
+::selection {
+  background: rgb(2 119 189 / 0.4);
+}
+
+/* ---------- Scrollbars ---------- */
+.teki-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(63 63 70 / 0.7) transparent;
+  overscroll-behavior: contain;
+}
+.teki-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.teki-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.teki-scroll::-webkit-scrollbar-thumb {
+  background-color: rgb(63 63 70 / 0.6);
+  border-radius: 9999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+.teki-scroll:hover::-webkit-scrollbar-thumb {
+  background-color: rgb(82 82 91 / 0.9);
+}
+.teki-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(113 113 122);
+}
+.teki-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-smooth {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---------- Markdown answers ---------- */
+.prose-teki {
+  line-height: 1.7;
+  font-size: 0.95rem;
+  color: #d4d4d8;
+  overflow-wrap: anywhere;
+}
+.prose-teki > :first-child { margin-top: 0; }
+.prose-teki > :last-child { margin-bottom: 0; }
+.prose-teki p, .prose-teki ul, .prose-teki ol, .prose-teki table, .prose-teki blockquote { margin: 0.8em 0; }
+.prose-teki h1, .prose-teki h2, .prose-teki h3, .prose-teki h4 { font-weight: 600; color: #f4f4f5; margin: 1.4em 0 0.5em; line-height: 1.3; }
+.prose-teki h1 { font-size: 1.35rem; }
+.prose-teki h2 { font-size: 1.18rem; }
+.prose-teki h3 { font-size: 1.04rem; }
+.prose-teki strong { color: #f4f4f5; font-weight: 600; }
+.prose-teki ul { list-style: disc; padding-left: 1.4em; }
+.prose-teki ol { list-style: decimal; padding-left: 1.4em; }
+.prose-teki li { margin: 0.3em 0; }
+.prose-teki li::marker { color: #71717a; }
+.prose-teki a { color: #7cc0e8; text-decoration: underline; text-decoration-color: rgb(124 192 232 / 0.35); text-underline-offset: 2px; }
+.prose-teki a:hover { text-decoration-color: currentColor; }
+.prose-teki a.teki-cite {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.82em;
+  text-decoration: none;
+  background: rgb(2 119 189 / 0.1);
+  border: 1px solid rgb(59 154 211 / 0.28);
+  border-radius: 6px;
+  padding: 0.05em 0.4em;
+  white-space: nowrap;
+}
+.prose-teki a.teki-cite:hover { background: rgb(2 119 189 / 0.2); }
+.prose-teki :not(pre) > code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.85em;
+  background: #18181b;
+  border: 1px solid #27272a;
+  padding: 0.08em 0.35em;
+  border-radius: 5px;
+  color: #e4e4e7;
+}
+.prose-teki pre code { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.82rem; line-height: 1.6; background: none; padding: 0; border: 0; }
+.prose-teki table { border-collapse: collapse; display: block; overflow-x: auto; font-size: 0.9em; }
+.prose-teki th, .prose-teki td { border: 1px solid #27272a; padding: 0.4em 0.75em; text-align: left; }
+/* Tables: headers never break mid-word, and cells only break words too long for any line. */
+.prose-teki th { white-space: nowrap; overflow-wrap: normal; }
+.prose-teki td { overflow-wrap: break-word; word-break: normal; min-width: 5rem; }
+.prose-teki th { background: #18181b; color: #f4f4f5; font-weight: 600; }
+.prose-teki blockquote { border-left: 3px solid #3f3f46; padding-left: 1em; color: #a1a1aa; }
+.prose-teki hr { border-color: #27272a; margin: 1.5em 0; }
+/* Project screenshots in answers (consecutive ones flow side by side). */
+.prose-teki a.teki-shot {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: top;
+  width: min(100%, 22rem);
+  margin: 0.35em 0.5em 0.35em 0;
+  overflow: hidden;
+  border: 1px solid #27272a;
+  border-radius: 12px;
+  background: #0a0a0c;
+  text-decoration: none;
+}
+.prose-teki a.teki-shot:hover { border-color: rgb(59 154 211 / 0.5); }
+.prose-teki a.teki-shot img { display: block; width: 100%; max-height: 16rem; object-fit: cover; object-position: top; }
+.prose-teki a.teki-shot span { padding: 0.35em 0.6em; font-size: 0.78rem; line-height: 1.4; color: #a1a1aa; }
+
+/* ---------- Dialog ---------- */
+dialog[open] {
+  animation: teki-pop 140ms ease-out;
+}
+@keyframes teki-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Landing page (futuristic) ---------- */
+/* Theme tokens. Dark is the default; html[data-theme="light"] (set by the layout script / ThemeToggle) flips them. */
+.teki-landing {
+  --l-bg: #0e0e10;
+  --l-bg-2: #17171a;
+  --l-fg: #f4f4f5;
+  --l-text: #d4d4d8;
+  --l-muted: #a1a1aa;
+  --l-faint: #8a8a93;
+  --l-dim: #5c5c66;
+  --l-line: rgb(255 255 255 / 0.08);
+  --l-line-strong: rgb(255 255 255 / 0.14);
+  --l-panel: rgb(0 0 0 / 0.35);
+  --l-surface: rgb(255 255 255 / 0.03);
+  --l-accent: #3b9ad3;
+  --l-grid: rgb(255 255 255 / 0.06);
+  --l-hud: rgb(59 154 211 / 0.45);
+  --l-card-from: rgb(26 26 29 / 0.75);
+  --l-card-to: rgb(16 16 18 / 0.75);
+  --l-card-border: rgb(42 42 47 / 0.9);
+  --l-glass: rgb(23 23 26 / 0.94);
+  --l-glow: rgb(2 119 189 / 0.18);
+  color-scheme: dark;
+  background: var(--l-bg);
+  color: var(--l-text);
+}
+html[data-theme="light"] .teki-landing {
+  --l-bg: #f4f6f9;
+  --l-bg-2: #e8ecf1;
+  --l-fg: #0f172a;
+  --l-text: #334155;
+  --l-muted: #475569;
+  --l-faint: #5b6576;
+  --l-dim: #94a3b8;
+  --l-line: rgb(15 23 42 / 0.09);
+  --l-line-strong: rgb(15 23 42 / 0.16);
+  --l-panel: rgb(255 255 255 / 0.8);
+  --l-surface: rgb(255 255 255 / 0.7);
+  --l-accent: #0369a1;
+  --l-grid: rgb(15 23 42 / 0.06);
+  --l-hud: rgb(3 105 161 / 0.4);
+  --l-card-from: rgb(255 255 255 / 0.95);
+  --l-card-to: rgb(248 250 252 / 0.9);
+  --l-card-border: rgb(15 23 42 / 0.1);
+  --l-glass: rgb(255 255 255 / 0.94);
+  --l-glow: rgb(3 105 161 / 0.12);
+  --logo-t: #0c4a6e;
+  --logo-word: #0f172a;
+  --logo-glow: 0;
+  color-scheme: light;
+}
+.teki-landing ::selection { background: rgb(2 119 189 / 0.3); }
+
+/* Theme toggle shows the icon of the mode you'd switch to. */
+.teki-theme-toggle .teki-icon-sun { display: block; }
+.teki-theme-toggle .teki-icon-moon { display: none; }
+html[data-theme="light"] .teki-theme-toggle .teki-icon-sun { display: none; }
+html[data-theme="light"] .teki-theme-toggle .teki-icon-moon { display: block; }
+
+/* Only-in-one-theme helpers. */
+html[data-theme="light"] .teki-landing .teki-dark-only { display: none; }
+html:not([data-theme="light"]) .teki-landing .teki-light-only { display: none; }
+
+/* Answers inside the landing console follow the theme. */
+html[data-theme="light"] .teki-landing .prose-teki { color: #334155; }
+html[data-theme="light"] .teki-landing .prose-teki :is(h1, h2, h3, h4, strong, th) { color: #0f172a; }
+html[data-theme="light"] .teki-landing .prose-teki a { color: #0369a1; }
+html[data-theme="light"] .teki-landing .prose-teki :not(pre) > code { background: #eef2f6; border-color: #dde3ea; color: #1e293b; }
+html[data-theme="light"] .teki-landing .prose-teki :is(th, td, hr) { border-color: #e2e8f0; }
+html[data-theme="light"] .teki-landing .prose-teki th { background: #f4f6f9; }
+
+@property --teki-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* Slowly drifting aurora blobs behind the hero. */
+.teki-aurora {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(110px);
+  opacity: 0.35;
+  animation: teki-drift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes teki-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6%, -8%, 0) scale(1.15); }
+  100% { transform: translate3d(-8%, 6%, 0) scale(0.95); }
+}
+
+/* Perspective grid "floor" that scrolls toward the viewer. */
+.teki-grid-floor {
+  position: absolute;
+  left: -50%;
+  right: -50%;
+  bottom: -10%;
+  height: 70%;
+  background-image:
+    linear-gradient(to right, var(--l-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--l-grid) 1px, transparent 1px);
+  background-size: 64px 64px;
+  transform: perspective(500px) rotateX(62deg);
+  transform-origin: center top;
+  mask-image: linear-gradient(to bottom, transparent, black 30%, black 60%, transparent);
+  animation: teki-grid 6s linear infinite;
+}
+@keyframes teki-grid {
+  from { background-position: 0 0; }
+  to { background-position: 0 64px; }
+}
+
+/* Twinkling dots. */
+.teki-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, rgb(255 255 255 / 0.55), transparent),
+    radial-gradient(1px 1px at 68% 14%, rgb(255 255 255 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 84% 46%, rgb(124 192 232 / 0.4), transparent),
+    radial-gradient(1px 1px at 32% 64%, rgb(255 255 255 / 0.4), transparent),
+    radial-gradient(1px 1px at 52% 38%, rgb(255 255 255 / 0.35), transparent),
+    radial-gradient(1.5px 1.5px at 6% 78%, rgb(255 255 255 / 0.3), transparent),
+    radial-gradient(1px 1px at 92% 82%, rgb(255 255 255 / 0.4), transparent);
+  animation: teki-twinkle 5s ease-in-out infinite alternate;
+}
+@keyframes teki-twinkle {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+/* Gradient text with a moving sheen. */
+.teki-shimmer {
+  background: linear-gradient(110deg, #3b9ad3 0%, #3b9ad3 35%, #9fd1ee 50%, #3b9ad3 65%, #3b9ad3 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: teki-sheen 6s linear infinite;
+}
+@keyframes teki-sheen {
+  from { background-position: 0% 50%; }
+  to { background-position: 250% 50%; }
+}
+
+/* Spinning conic border (wrap content in .teki-glow-border > .teki-glow-inner). */
+.teki-glow-border {
+  position: relative;
+  border-radius: 1.25rem;
+  padding: 1px;
+  background: conic-gradient(from var(--teki-angle), rgb(255 255 255 / 0.09), rgb(59 154 211 / 0.55) 12%, rgb(255 255 255 / 0.09) 26%, rgb(255 255 255 / 0.09));
+  animation: teki-spin 9s linear infinite;
+}
+.teki-glow-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: inherit;
+  filter: blur(18px);
+  opacity: 0;
+}
+.teki-glow-inner {
+  border-radius: calc(1.25rem - 1px);
+  background: var(--l-glass, rgb(23 23 26 / 0.94));
+  backdrop-filter: blur(16px);
+}
+@keyframes teki-spin {
+  to { --teki-angle: 360deg; }
+}
+
+/* Infinite horizontal marquee (duplicate the content twice inside). */
+.teki-marquee {
+  display: flex;
+  width: max-content;
+  animation: teki-marquee 40s linear infinite;
+}
+.teki-marquee:hover { animation-play-state: paused; }
+@keyframes teki-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Gentle floating. */
+.teki-float { animation: teki-float 7s ease-in-out infinite; }
+@keyframes teki-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* Scanline sweeping over a panel. */
+.teki-scan { position: relative; overflow: clip; }
+.teki-scan::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -30%;
+  height: 30%;
+  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.035), transparent);
+  animation: teki-scanline 5s linear infinite;
+  pointer-events: none;
+}
+@keyframes teki-scanline {
+  to { top: 130%; }
+}
+
+/* Card with a glowing edge on hover. */
+.teki-card {
+  position: relative;
+  border-radius: 1.25rem;
+  border: 1px solid var(--l-card-border, rgb(42 42 47 / 0.9));
+  background: linear-gradient(180deg, var(--l-card-from, rgb(26 26 29 / 0.75)), var(--l-card-to, rgb(16 16 18 / 0.75)));
+  transition: border-color 200ms, transform 200ms, box-shadow 200ms;
+}
+.teki-card:hover {
+  border-color: rgb(59 154 211 / 0.35);
+  transform: translateY(-2px);
+  box-shadow: 0 20px 50px -24px rgb(0 0 0 / 0.7);
+}
+
+/* Blinking caret. */
+.teki-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: var(--l-accent, #3b9ad3);
+  animation: teki-blink 1s steps(1) infinite;
+}
+@keyframes teki-blink {
+  50% { opacity: 0; }
+}
+
+/* Word rotator: each word slides in. */
+.teki-word-in { animation: teki-word-in 500ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes teki-word-in {
+  from { opacity: 0; transform: translateY(0.4em); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+/* ---------- Landing: light-mode versions of the effects ---------- */
+html[data-theme="light"] .teki-aurora { opacity: 0.18; filter: blur(120px); }
+html[data-theme="light"] .teki-stars { display: none; }
+html[data-theme="light"] .teki-shimmer {
+  background-image: linear-gradient(110deg, #0369a1 0%, #0369a1 35%, #3b9ad3 50%, #0369a1 65%, #0369a1 100%);
+}
+html[data-theme="light"] .teki-glow-border { background: conic-gradient(from var(--teki-angle), rgb(15 23 42 / 0.1), rgb(3 105 161 / 0.5) 12%, rgb(15 23 42 / 0.1) 26%, rgb(15 23 42 / 0.1)); }
+html[data-theme="light"] .teki-card:hover { box-shadow: 0 20px 50px -28px rgb(15 23 42 / 0.3); }
+html[data-theme="light"] .teki-scan::after { background: linear-gradient(to bottom, transparent, rgb(15 23 42 / 0.03), transparent); }
+
+/* ---------- Landing: carbon fibre ---------- */
+/* Two offset diagonal hatches make a faint weave. Put an empty .teki-fiber div (absolute inset-0) behind content. */
+.teki-fiber {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.55;
+  background-image:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.028) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.35) 0 2px, transparent 2px 6px);
+  background-size: 12px 12px;
+}
+html[data-theme="light"] .teki-fiber { display: none; }
+
+/* ---------- Landing: HUD details ---------- */
+/* Corner brackets: put an empty .teki-hud div (absolute inset-0) inside a relative panel. */
+.teki-hud {
+  pointer-events: none;
+  --c: var(--l-hud, rgb(59 154 211 / 0.45));
+  --s: 14px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--s) 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) top left / 1px var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--s) 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 1px var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--s) 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 1px var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--s) 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 1px var(--s) no-repeat;
+}
+
+/* Faint CRT scanlines over the hero. */
+.teki-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 3px);
+  mix-blend-mode: overlay;
+}
+html[data-theme="light"] .teki-scanlines { background: repeating-linear-gradient(to bottom, rgb(15 23 42 / 0.025) 0 1px, transparent 1px 3px); mix-blend-mode: normal; }
+
+/* Cursor spotlight on cards (Spotlight.tsx sets --x/--y on the hovered .teki-card). */
+.teki-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 250ms;
+  background: radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgb(59 154 211 / 0.08), transparent 45%);
+}
+.teki-card:hover::before { opacity: 1; }
+html[data-theme="light"] .teki-card::before { background: radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgb(3 105 161 / 0.06), transparent 45%); }
+
+/* Holographic rings behind the hero console. */
+.teki-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 9999px;
+  border: 1px dashed var(--l-hud, rgb(59 154 211 / 0.45));
+  opacity: 0.25;
+  translate: -50% -50%;
+  animation: teki-rotate 60s linear infinite;
+  pointer-events: none;
+}
+.teki-orbit.teki-orbit-rev { animation-direction: reverse; animation-duration: 90s; border-style: solid; opacity: 0.18; }
+.teki-orbit::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--l-accent, #3b9ad3);
+  box-shadow: 0 0 6px 1px rgb(59 154 211 / 0.45);
+}
+@keyframes teki-rotate { to { rotate: 360deg; } }
+
+/* A light pulse travelling along a horizontal line (the "how it works" connector). */
+/* No `position` here: plain CSS beats Tailwind's layered utilities, so it would override the element's `absolute`. */
+.teki-beam { overflow: hidden; }
+.teki-beam::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 18%;
+  left: -20%;
+  background: linear-gradient(90deg, transparent, var(--l-accent, #3b9ad3), transparent);
+  filter: blur(0.5px);
+  animation: teki-beam 3.2s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+}
+@keyframes teki-beam { to { left: 100%; } }
+
+/* Scrolling status line under the nav (duplicate the content twice inside). */
+.teki-ticker { animation: teki-ticker 40s linear infinite; }
+@keyframes teki-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* Sections fade/slide in as they scroll into view (no JS; skipped where unsupported). */
+@supports (animation-timeline: view()) {
+  .teki-reveal {
+    animation: teki-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+  @keyframes teki-reveal {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teki-aurora, .teki-grid-floor, .teki-stars, .teki-shimmer, .teki-glow-border, .teki-marquee, .teki-float, .teki-scan::after, .teki-caret, .teki-word-in,
+  .teki-orbit, .teki-beam::after, .teki-ticker, .teki-reveal {
+    animation: none !important;
+  }
+}
