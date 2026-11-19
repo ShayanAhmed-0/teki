@@ -65,7 +65,7 @@ export default function LandingNav() {
   const solid = scrolled || open;
 
   return (
-    <header className={`sticky top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-300 ${solid ? "border-b border-l-line bg-l-bg/75 backdrop-blur-xl" : "border-b border-transparent"}`}>
+    <header className={`teki-nav sticky top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-300 ${solid ? "border-b border-l-line bg-l-bg/75 backdrop-blur-xl" : "border-b border-transparent"}`}>
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
         {/* Small screens: the square icon. Larger screens: the TEKI wordmark on its own. */}
         <Link href="/" className="flex items-center rounded-lg" aria-label="TEKI home">

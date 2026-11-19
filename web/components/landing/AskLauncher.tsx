@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui";
+import { TekiWordmark } from "@/components/brand/Logo";
 import { ASK_FOCUS_EVENT } from "./AskTeki";
 
 const MARGIN = 20; // matches right-5 / bottom-5
@@ -147,6 +148,7 @@ export default function AskLauncher() {
     <button
       ref={button}
       type="button"
+      aria-label="Ask TEKI"
       onClick={() => {
         document.getElementById("ask")?.scrollIntoView({ behavior: "smooth", block: "center" });
         setTimeout(() => window.dispatchEvent(new Event(ASK_FOCUS_EVENT)), 450);
@@ -158,7 +160,10 @@ export default function AskLauncher() {
       <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-white">
         <Icon name="sparkle" size={14} />
       </span>
-      Ask TEKI
+      <span className="flex items-center gap-1">
+        {/* Optically matched to the 14px label: the thin-line logo needs to be a touch taller than the caps to look the same size. */}
+        Ask <TekiWordmark height={12} decorative />
+      </span>
     </button>
   );
 }

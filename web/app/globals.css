@@ -541,6 +541,29 @@ html[data-theme="light"] .teki-card::before { background: radial-gradient(420px 
   }
 }
 
+/*
+ * Phones and touch devices: keep the look, drop the per-frame cost. These effects repaint every frame (animated
+ * background-position, conic gradients, top/left) or blur huge layers, which phone GPUs can't keep up with.
+ * Transform/opacity-only animations (marquee, ticker, scroll reveal) stay: they run on the compositor.
+ */
+@media (max-width: 767px), (pointer: coarse) {
+  .teki-aurora {
+    animation: none;
+    will-change: auto;
+    filter: blur(64px);
+  }
+  .teki-grid-floor, .teki-stars, .teki-shimmer, .teki-glow-border, .teki-orbit, .teki-float, .teki-caret {
+    animation: none;
+  }
+  .teki-scan::after, .teki-beam::after, .teki-scanlines { display: none; }
+  /* Frosted glass over moving content re-blurs on every scroll frame; use near-opaque fills instead. */
+  .teki-landing [class*="backdrop-blur"], .teki-glow-inner {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .teki-nav.backdrop-blur-xl { background-color: color-mix(in srgb, var(--l-bg) 96%, transparent); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .teki-aurora, .teki-grid-floor, .teki-stars, .teki-shimmer, .teki-glow-border, .teki-marquee, .teki-float, .teki-scan::after, .teki-caret, .teki-word-in,
   .teki-orbit, .teki-beam::after, .teki-ticker, .teki-reveal {
