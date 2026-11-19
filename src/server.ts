@@ -782,6 +782,12 @@ app.post("/api/conversations/:id/messages", asyncRoute(async (req, res) => {
 
   busy.add(id);
   const now = () => new Date().toISOString();
+  // Retry: replace the failed question/answer pair instead of repeating it. The model never saw the failed turn
+  // (history is only updated on success), so only the visible transcript needs cleaning up.
+  if (req.body?.retry === true) {
+    const [q, a] = convo.display.slice(-2);
+    if (q?.role === "user" && q.text === text && a?.role === "assistant" && a.error) convo.display.splice(-2, 2);
+  }
   convo.display.push({ role: "user", id: crypto.randomUUID(), text, at: now() });
   let turn: AssistantItem = { role: "assistant", id: crypto.randomUUID(), answer: "", trace: [], notices: [], at: now() };
   if (convo.title === "New chat" || (convo.kind === "help" && convo.title === "Ask about TEKI")) {

@@ -172,11 +172,13 @@ export async function* askStream(
   text: string,
   provider: ProviderSettings,
   signal?: AbortSignal,
+  /** Replaces the chat's last question/answer pair if that answer failed, instead of repeating the question. */
+  retry = false,
 ): AsyncGenerator<AgentEvent> {
   const res = await fetch(`/api/conversations/${conversationId}/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...orgHeaders() },
-    body: JSON.stringify({ text, provider }),
+    body: JSON.stringify({ text, provider, ...(retry ? { retry: true } : {}) }),
     signal,
   });
   if (res.status === 401) toLogin();

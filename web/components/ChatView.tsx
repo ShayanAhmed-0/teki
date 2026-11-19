@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { adoptChat, loadChat, refreshSummaries, sendMessage, stopChat, updateLocalConversation, useChat } from "@/lib/chats";
+import { adoptChat, loadChat, refreshSummaries, retryableText, retryLastMessage, sendMessage, stopChat, updateLocalConversation, useChat } from "@/lib/chats";
 import { activeProvider, updateSettings, useSettings } from "@/lib/settings";
 import type { RepoRef, SowRef } from "@/lib/types";
 import { useProjectName } from "@/lib/projects";
@@ -189,6 +189,15 @@ export default function ChatView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A failed last answer can be re-asked in place.
+  const canRetry = Boolean(chatId) && !chat.busy && retryableText(chat.items) != null;
+  function retry() {
+    if (!chatId) return;
+    if (provider.problem) return onOpenSettings("model");
+    scrollToBottom();
+    void retryLastMessage(chatId, provider.settings);
+  }
+
   const title = chatId ? (chat.conversation?.title ?? "") : help ? "Ask about TEKI" : "New chat";
   const empty = chat.items.length === 0;
 
@@ -330,11 +339,18 @@ export default function ChatView({
             </div>
           )}
 
-          {chat.items.map((it) =>
+          {chat.items.map((it, i) =>
             it.role === "user" ? (
               <UserMessage key={it.id} item={it} />
             ) : (
-              <AssistantMessage key={it.id} item={it} showThinking={settings.prefs.showThinking} expandTrace={settings.prefs.expandTrace} exportTitle={title || "TEKI answer"} />
+              <AssistantMessage
+                key={it.id}
+                item={it}
+                showThinking={settings.prefs.showThinking}
+                expandTrace={settings.prefs.expandTrace}
+                exportTitle={title || "TEKI answer"}
+                onRetry={canRetry && i === chat.items.length - 1 ? retry : undefined}
+              />
             ),
           )}
         </div>

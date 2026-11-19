@@ -133,7 +133,19 @@ function applyEvent(t: AssistantItem, e: AgentEvent): AssistantItem {
 }
 
 /** Send a question and stream the answer into the store. */
-export async function sendMessage(id: string, text: string, provider: ProviderSettings): Promise<void> {
+/** The question to re-ask when the chat's last answer failed with an error, else null. */
+export function retryableText(items: DisplayItem[]): string | null {
+  const [q, a] = items.slice(-2);
+  return q?.role === "user" && a?.role === "assistant" && a.error && !a.pending ? q.text : null;
+}
+
+/** Re-asks the last question after its answer failed; the failed pair is replaced, not repeated. */
+export function retryLastMessage(id: string, provider: ProviderSettings): Promise<void> {
+  const text = retryableText(chats.get(id)?.items ?? []);
+  return text == null ? Promise.resolve() : sendMessage(id, text, provider, true);
+}
+
+export async function sendMessage(id: string, text: string, provider: ProviderSettings, retry = false): Promise<void> {
   if (chats.get(id)?.busy) return;
   const at = new Date().toISOString();
   const assistantId = crypto.randomUUID();
@@ -141,7 +153,7 @@ export async function sendMessage(id: string, text: string, provider: ProviderSe
     busy: true,
     error: null,
     items: [
-      ...c.items,
+      ...(retry && retryableText(c.items) === text ? c.items.slice(0, -2) : c.items),
       { role: "user", id: crypto.randomUUID(), text, at },
       { role: "assistant", id: assistantId, answer: "", trace: [], notices: [], at, pending: true },
     ],
@@ -157,7 +169,7 @@ export async function sendMessage(id: string, text: string, provider: ProviderSe
   emit();
 
   try {
-    for await (const e of askStream(id, text, provider, abort.signal)) {
+    for await (const e of askStream(id, text, provider, abort.signal, retry)) {
       if (e.type === "report") set(id, (c) => ({ conversation: c.conversation ? { ...c.conversation, report: e.report } : c.conversation }));
       else update((t) => applyEvent(t, e));
     }

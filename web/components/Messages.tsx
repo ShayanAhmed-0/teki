@@ -241,12 +241,15 @@ export function AssistantMessage({
   showThinking,
   expandTrace,
   exportTitle = "TEKI answer",
+  onRetry,
 }: {
   item: AssistantItem;
   showThinking: boolean;
   expandTrace: boolean;
   /** Title used when the answer is exported (usually the chat's title). */
   exportTitle?: string;
+  /** Given when this failed answer can be retried (the chat's last answer). */
+  onRetry?: () => void;
 }) {
   const trace = showThinking ? item.trace : item.trace.filter((t) => t.kind === "tool");
   const tools = item.trace.filter((t) => t.kind === "tool").length;
@@ -330,7 +333,20 @@ export function AssistantMessage({
             {n}
           </p>
         ))}
-        {item.error && <p className="mt-2 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">{item.error}</p>}
+        {item.error && (
+          <div className="mt-2 flex items-start gap-3 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">
+            <p className="min-w-0 flex-1 break-words">{item.error}</p>
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="flex shrink-0 items-center gap-1.5 rounded-md border border-red-400/30 px-2.5 py-1 text-xs font-medium text-red-200 transition hover:bg-red-500/15"
+              >
+                <Icon name="refresh" size={12} /> Retry
+              </button>
+            )}
+          </div>
+        )}
 
         {!item.pending && (item.answer || item.done) && (
           <div className="mt-1.5 flex items-center gap-2 opacity-0 transition group-hover/msg:opacity-100 focus-within:opacity-100">
