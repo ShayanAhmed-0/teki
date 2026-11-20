@@ -99,6 +99,9 @@ export const api = {
   claimInstallation: (id: number) => request<{ result: string }>(`/api/installations/${id}/claim`, { method: "POST" }),
   disconnectInstallation: (id: number) => request<null>(`/api/installations/${id}`, { method: "DELETE" }),
   moveInstallation: (id: number, orgId: string) => request<{ ok: true }>(`/api/installations/${id}/move`, json("POST", { orgId })),
+  shareInstallation: (id: number, orgId: string) => request<{ ok: true }>(`/api/installations/${id}/share`, json("POST", { orgId })),
+  unshareInstallation: (id: number, orgId: string) =>
+    request<null>(`/api/installations/${id}/share/${encodeURIComponent(orgId)}`, { method: "DELETE" }),
 
   orgs: () => request<{ orgs: OrgSummary[]; current: OrgContext }>("/api/orgs"),
   createOrg: (name: string) => request<OrgSummary>("/api/orgs", json("POST", { name })),

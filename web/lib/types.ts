@@ -332,6 +332,9 @@ export interface OrgInvite {
   invitedBy: string;
   createdAt: string;
   expiresAt: string;
+  /** Background email delivery; null when email isn't set up. */
+  emailStatus: "sending" | "sent" | "failed" | null;
+  emailError: string | null;
 }
 
 /** Setup status of a workspace (organization settings → Overview). */
@@ -354,9 +357,8 @@ export interface OrgOverview {
 export interface InviteResult {
   invite: OrgInvite;
   link: string;
-  /** Sent by email (SMTP configured and delivery accepted). */
-  emailed: boolean;
-  emailError: string | null;
+  /** An email with the link is being sent in the background (follow it via OrgInvite.emailStatus). */
+  emailing: boolean;
 }
 
 export interface InvitePreview {
@@ -367,8 +369,18 @@ export interface InvitePreview {
   emailMatches: boolean;
 }
 
+/** An installation as the current organization sees it. */
+export interface OrgInstallation extends Installation {
+  /** This organization connected it (and can share, move or disconnect it). */
+  owned: boolean;
+  /** When shared from another organization: that organization's name. */
+  ownerName: string | null;
+  /** When owned: the organizations it's shared with. */
+  sharedWith: { id: string; name: string }[];
+}
+
 export interface InstallationsResponse {
-  mine: Installation[];
+  mine: OrgInstallation[];
   unclaimed: Installation[];
   canManage: boolean;
   moveTargets: { id: string; name: string }[];

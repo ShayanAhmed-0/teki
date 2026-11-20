@@ -54,6 +54,9 @@ export interface OrgInviteDoc {
   invitedBy: string;
   createdAt: Date;
   expiresAt: Date;
+  /** Email delivery, which runs in the background after the link is returned. Absent when SMTP isn't set up. */
+  emailStatus?: "sending" | "sent" | "failed";
+  emailError?: string;
 }
 
 /** A social login linked to a user. */
@@ -220,7 +223,9 @@ export interface ProjectFileDoc {
 /** Which TEKI organization a GitHub App installation belongs to. */
 export interface InstallationDoc {
   _id: number; // GitHub installation id
-  orgId: string;
+  orgId: string; // the organization that owns the connection (can share, move or disconnect it everywhere)
+  /** Other organizations that can also use this installation's repositories. */
+  sharedWith?: string[];
   account: string;
   claimedBy: string;
   claimedAt: Date;
@@ -277,6 +282,7 @@ export async function getDb(): Promise<Db> {
       d.collection<OrgInviteDoc>("org_invites").createIndex({ orgId: 1 }),
       d.collection<OrgInviteDoc>("org_invites").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       d.collection<InstallationDoc>("installations").createIndex({ orgId: 1 }),
+      d.collection<InstallationDoc>("installations").createIndex({ sharedWith: 1 }),
       d.collection<ConversationDoc>("conversations").createIndex({ userId: 1, orgId: 1, updatedAt: -1 }),
       d.collection<SessionDoc>("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       d.collection<SessionDoc>("sessions").createIndex({ userId: 1 }),

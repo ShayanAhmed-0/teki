@@ -15,7 +15,7 @@ import {
   type PresetPrefs,
 } from "@/lib/settings";
 import { useOrgs } from "@/lib/orgs";
-import type { AuthProvider, Effort, Identity, Installation, Status, User } from "@/lib/types";
+import type { AuthProvider, Effort, Identity, Installation, OrgInstallation, Status, User } from "@/lib/types";
 import BrandIcon from "./BrandIcon";
 import { Icon, Modal, inputCls, labelCls } from "./ui";
 import { Select } from "./Select";
@@ -370,9 +370,10 @@ function ModelTab() {
 const INSTALL_MESSAGES: Record<string, { ok: boolean; text: string }> = {
   claimed: { ok: true, text: "GitHub connected. The repositories are now available to everyone in this organization." },
   "already-yours": { ok: true, text: "Installation updated." },
+  shared: { ok: true, text: "That GitHub account was already connected to another of your organizations, so it's now shared with this one too." },
   "owned-by-other": {
     ok: false,
-    text: "That GitHub installation is already connected to another TEKI organization. If you're an admin there, open that organization and use “Move to” instead.",
+    text: "That GitHub installation is already connected to another TEKI organization. An admin there can share it with this one (Settings → GitHub → “Share with…”).",
   },
   "not-found": { ok: false, text: "GitHub didn't report that installation. Try Refresh in a few seconds." },
   "not-verified": { ok: false, text: "GitHub says your GitHub account can't access that installation, so it wasn't connected." },
@@ -382,7 +383,7 @@ const INSTALL_MESSAGES: Record<string, { ok: boolean; text: string }> = {
 
 function GitHubTab({ status, user, installResult }: { status: Status; user: User; installResult: string | null }) {
   const { current } = useOrgs();
-  const [mine, setMine] = useState<Installation[] | null>(null);
+  const [mine, setMine] = useState<OrgInstallation[] | null>(null);
   const [unclaimed, setUnclaimed] = useState<Installation[]>([]);
   const [canManage, setCanManage] = useState(false);
   const [moveTargets, setMoveTargets] = useState<{ id: string; name: string }[]>([]);
@@ -489,9 +490,48 @@ function GitHubTab({ status, user, installResult }: { status: Status; user: User
             <li key={i.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
               <span className="min-w-0 flex-1">
                 {i.account} <span className="text-xs text-zinc-500">({i.accountType})</span>
+                {!i.owned && (
+                  <span className="ml-2 rounded-full border border-brand-400/30 bg-brand-500/10 px-2 py-0.5 text-[11px] text-brand-300">Shared from {i.ownerName}</span>
+                )}
                 <span className="block text-xs text-zinc-500">{i.repositorySelection === "all" ? "all repositories" : "selected repositories"}</span>
+                {i.owned && i.sharedWith.length > 0 && (
+                  <span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-zinc-500">
+                    Also used by
+                    {i.sharedWith.map((o) => (
+                      <span key={o.id} className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-800/60 py-0.5 pl-2 pr-1 text-[11px] text-zinc-300">
+                        {o.name}
+                        {canManage && (
+                          <button
+                            type="button"
+                            onClick={() => act(() => api.unshareInstallation(i.id, o.id), `${i.account} is no longer shared with ${o.name}.`)}
+                            className="rounded-full px-1 text-zinc-500 hover:bg-zinc-700 hover:text-zinc-200"
+                            title={`Stop sharing with ${o.name}`}
+                            aria-label={`Stop sharing with ${o.name}`}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                  </span>
+                )}
               </span>
-              {canManage && moveTargets.length > 0 && (
+              {canManage && i.owned && moveTargets.some((t) => !i.sharedWith.some((s) => s.id === t.id)) && (
+                <Select
+                  size="sm"
+                  value=""
+                  placeholder="Share with…"
+                  onChange={(id) => {
+                    const to = moveTargets.find((t) => t.id === id);
+                    if (to) void act(() => api.shareInstallation(i.id, to.id), `${i.account} is now shared with ${to.name}. Its repositories are available there too.`);
+                  }}
+                  className="w-32"
+                  menuClassName="w-64"
+                  title="Let another organization you administer use these repositories too (chats, projects and members stay separate)"
+                  options={moveTargets.filter((t) => !i.sharedWith.some((s) => s.id === t.id)).map((t) => ({ value: t.id, label: t.name, icon: "users" as const }))}
+                />
+              )}
+              {canManage && i.owned && moveTargets.length > 0 && (
                 <Select
                   size="sm"
                   value=""
@@ -511,9 +551,15 @@ function GitHubTab({ status, user, installResult }: { status: Status; user: User
                   type="button"
                   onClick={() => act(() => api.disconnectInstallation(i.id), `${i.account} disconnected from ${current?.name}.`)}
                   className="rounded-md border border-red-500/30 px-2 py-1 text-xs text-red-300 hover:bg-red-500/10"
-                  title="Remove from this organization (the app stays installed on GitHub)"
+                  title={
+                    !i.owned
+                      ? `Stop using it in this organization (${i.ownerName} keeps it)`
+                      : i.sharedWith.length
+                        ? `Remove from this organization; ${i.sharedWith[0].name} takes it over, and the others keep it (the app stays installed on GitHub)`
+                        : "Remove from this organization (the app stays installed on GitHub)"
+                  }
                 >
-                  Disconnect
+                  {i.owned ? "Disconnect" : "Remove"}
                 </button>
               )}
             </li>

@@ -22,6 +22,8 @@ import {
   moveInstallation,
   releaseInstallation,
   resolveRepo,
+  shareInstallation,
+  unshareInstallation,
 } from "./github/repoIndex.js";
 import { githubRouter, registerWebhookHandlers } from "./github/routes.js";
 import { listModels, runTurn, type AgentEvent } from "./harness/agent.js";
@@ -228,25 +230,25 @@ app.post("/api/orgs/:id/transfer", asyncRoute(async (req, res) => {
 }));
 
 /**
- * Creates an invitation and emails it when SMTP is configured. Always returns the link too (shown once), so the
- * admin can send it another way if the email doesn't arrive. Only the invited email can accept it.
+ * Creates an invitation and returns its link right away (shown once), so the admin can share it immediately. When
+ * SMTP is configured the email goes out in the background; its outcome is recorded on the invite (emailStatus),
+ * which the pending-invitations list shows. Only the invited email can accept it.
  */
 async function inviteAndEmail(org: orgs.OrgContext, user: { id: string; name: string }, email: unknown, role: unknown) {
-  const { invite, token, expiresAt } = await orgs.createInvite(org, user.id, email, role);
+  const emailing = mailEnabled();
+  const { invite, token, expiresAt } = await orgs.createInvite(org, user.id, email, role, emailing);
   const link = `${config.publicUrl}/app?invite=${token}`;
-  let emailed = false;
-  let emailError: string | null = null;
-  if (mailEnabled()) {
-    try {
-      const msg = inviteEmail({ orgName: org.name, inviterName: user.name, role: invite.role, link, expiresAt });
-      await sendMail({ to: invite.email, ...msg });
-      emailed = true;
-    } catch (err) {
-      emailError = (err as Error).message;
-      console.warn(`[mail] invite to ${invite.email} failed: ${emailError}`);
-    }
+  if (emailing) {
+    const msg = inviteEmail({ orgName: org.name, inviterName: user.name, role: invite.role, link, expiresAt });
+    void sendMail({ to: invite.email, ...msg }).then(
+      () => orgs.setInviteEmailStatus(invite.id, "sent"),
+      (err: Error) => {
+        console.warn(`[mail] invite to ${invite.email} failed: ${err.message}`);
+        return orgs.setInviteEmailStatus(invite.id, "failed", err.message);
+      },
+    ).catch((err: Error) => console.warn(`[mail] couldn't record invite email status: ${err.message}`));
   }
-  return { invite, link, emailed, emailError };
+  return { invite, link, emailing };
 }
 
 app.post("/api/orgs/:id/invites", asyncRoute(async (req, res) => {
@@ -287,8 +289,15 @@ app.get("/api/installations", asyncRoute(async (req, res) => {
   const canManage = orgs.atLeast(org.role, "admin");
   // Orgs this user could move an installation to.
   const targets = canManage ? (await orgs.listOrgsForUser(user.id)).filter((o) => o.id !== org.id && orgs.atLeast(o.role, "admin")).map((o) => ({ id: o.id, name: o.name })) : [];
+  const installs = await listInstallationsForOrg(org.id);
+  const names = await orgs.orgNames(installs.flatMap((i) => [i.ownerOrgId, ...i.sharedWith]));
   res.json({
-    mine: await listInstallationsForOrg(org.id),
+    mine: installs.map(({ ownerOrgId, sharedWith, ...i }) => ({
+      ...i,
+      // Shared from another organization: who owns it. Owned: which organizations it's shared with.
+      ownerName: i.owned ? null : (names.get(ownerOrgId) ?? "another organization"),
+      sharedWith: i.owned ? sharedWith.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! })) : [],
+    })),
     // The server admin can adopt installations that were made while nobody was signed in.
     unclaimed: user.role === "admin" && canManage ? await listUnclaimedInstallations() : [],
     canManage,
@@ -321,6 +330,32 @@ app.post("/api/installations/:id/move", asyncRoute(async (req, res) => {
   const to = await orgs.requireMembership(String(req.body?.orgId ?? ""), user.id, "admin", "receive GitHub installations");
   if (!(await moveInstallation(Number(req.params.id), from.id, to.id, user.id))) throw new HttpError(404, "Installation not found in this organization.");
   res.json({ ok: true });
+}));
+
+/**
+ * Share an installation the current organization owns with another organization (admin of both). The other
+ * organization can then use its repositories; chats, projects and members stay separate.
+ */
+app.post("/api/installations/:id/share", asyncRoute(async (req, res) => {
+  const user = userOf(req);
+  const from = orgOf(req);
+  orgs.assertRole(from, "admin", "share GitHub installations");
+  const to = await orgs.requireMembership(String(req.body?.orgId ?? ""), user.id, "admin", "receive GitHub installations");
+  if (to.id === from.id) throw new HttpError(400, "Pick another organization.");
+  if (!(await shareInstallation(Number(req.params.id), from.id, to.id))) {
+    throw new HttpError(404, "Only the organization that connected this GitHub account can share it.");
+  }
+  res.json({ ok: true });
+}));
+
+/** Stop sharing an installation with one organization (admin of the owning organization). */
+app.delete("/api/installations/:id/share/:orgId", asyncRoute(async (req, res) => {
+  const org = orgOf(req);
+  orgs.assertRole(org, "admin", "stop sharing GitHub installations");
+  if (!(await unshareInstallation(Number(req.params.id), org.id, String(req.params.orgId)))) {
+    throw new HttpError(404, "This GitHub account isn't shared with that organization.");
+  }
+  res.status(204).end();
 }));
 
 /** Every repository connected to the current organization. */

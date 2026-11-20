@@ -19,7 +19,11 @@ function getTransport(): Transporter {
   const pass = process.env.SMTP_PASS;
   const key = JSON.stringify([host, port, secure, user, pass]);
   if (!transport || key !== transportKey) {
-    transport = nodemailer.createTransport({ host, port, secure, ...(user ? { auth: { user, pass } } : {}) });
+    // Fail fast: nodemailer waits up to 2 minutes by default, longer than proxies in front of the API (e.g. Vercel)
+    // keep a request open, so the admin would get an error instead of the copy-the-link fallback. Some hosts
+    // (e.g. Render's free plan) block SMTP ports, and then the connection just hangs.
+    const timeouts = { connectionTimeout: 8_000, greetingTimeout: 8_000, socketTimeout: 12_000 };
+    transport = nodemailer.createTransport({ host, port, secure, ...timeouts, ...(user ? { auth: { user, pass } } : {}) });
     transportKey = key;
   }
   return transport;

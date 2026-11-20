@@ -41,14 +41,34 @@ export function invalidateRepoIndex(): void {
 
 // ---------- Installation ownership ----------
 
+/** Installations an organization can use: the ones it owns plus the ones shared with it. */
 export async function orgInstallationIds(orgId: string): Promise<Set<number>> {
-  const docs = await (await col.installations()).find({ orgId }, { projection: { _id: 1 } }).toArray();
+  const docs = await (await col.installations()).find({ $or: [{ orgId }, { sharedWith: orgId }] }, { projection: { _id: 1 } }).toArray();
   return new Set(docs.map((d) => d._id));
 }
 
-export async function listInstallationsForOrg(orgId: string): Promise<InstallationSummary[]> {
-  const mine = await orgInstallationIds(orgId);
-  return (await listInstallations()).filter((i) => mine.has(i.id));
+export interface OrgInstallation extends InstallationSummary {
+  /** True when this organization owns the connection; false when another organization shared it. */
+  owned: boolean;
+  /** Owner: the organizations it's shared with. Shared: the owning organization. (ids; names are added by the caller) */
+  ownerOrgId: string;
+  sharedWith: string[];
+}
+
+export async function listInstallationsForOrg(orgId: string): Promise<OrgInstallation[]> {
+  const docs = await (await col.installations()).find({ $or: [{ orgId }, { sharedWith: orgId }] }).toArray();
+  const byId = new Map(docs.map((d) => [d._id, d]));
+  return (await listInstallations())
+    .filter((i) => byId.has(i.id))
+    .map((i) => {
+      const d = byId.get(i.id)!;
+      return { ...i, owned: d.orgId === orgId, ownerOrgId: d.orgId, sharedWith: d.sharedWith ?? [] };
+    });
+}
+
+/** The organization that owns an installation, or null if no organization has it. */
+export async function installationOwner(installationId: number): Promise<string | null> {
+  return (await (await col.installations()).findOne({ _id: installationId }, { projection: { orgId: 1 } }))?.orgId ?? null;
 }
 
 /** Installations nobody has claimed yet (e.g. installed before anyone signed in). Admin-only view. */
@@ -71,7 +91,7 @@ export async function claimInstallation(
   if (!inst) return "not-found";
   const installations = await col.installations();
   const existing = await installations.findOne({ _id: installationId });
-  if (existing) return existing.orgId === orgId ? "already-yours" : "owned-by-other";
+  if (existing) return existing.orgId === orgId || existing.sharedWith?.includes(orgId) ? "already-yours" : "owned-by-other";
   try {
     await installations.insertOne({ _id: installationId, orgId, account: inst.account, claimedBy: userId, claimedAt: new Date() });
   } catch (err) {
@@ -91,15 +111,59 @@ export async function claimUnclaimedInstallations(orgId: string, userId: string)
   }
 }
 
+/**
+ * Disconnect an installation. Without orgId (GitHub uninstalled it): gone for everyone. From an organization it's
+ * shared with: only that organization loses it. From the owner: only the owner loses it; the first organization it
+ * was shared with becomes the owner, so the others keep their repositories.
+ */
 export async function releaseInstallation(installationId: number, orgId?: string): Promise<boolean> {
-  const r = await (await col.installations()).deleteOne(orgId ? { _id: installationId, orgId } : { _id: installationId });
-  invalidateRepoIndex();
-  return r.deletedCount > 0;
+  const installations = await col.installations();
+  try {
+    if (!orgId) return (await installations.deleteOne({ _id: installationId })).deletedCount > 0;
+    const doc = await installations.findOne({ _id: installationId });
+    if (!doc) return false;
+    if (doc.orgId !== orgId) {
+      return (await installations.updateOne({ _id: installationId, sharedWith: orgId }, { $pull: { sharedWith: orgId } })).modifiedCount > 0;
+    }
+    const [heir, ...rest] = doc.sharedWith ?? [];
+    if (!heir) return (await installations.deleteOne({ _id: installationId, orgId })).deletedCount > 0;
+    return (await installations.updateOne({ _id: installationId, orgId }, { $set: { orgId: heir, sharedWith: rest } })).modifiedCount > 0;
+  } finally {
+    invalidateRepoIndex();
+  }
 }
 
-/** Move an installation from one org to another (caller checks the user is an admin of both). */
+/** An organization is going away: disconnect everything it owns or uses (owned ones pass to an organization it shared with). */
+export async function releaseOrgInstallations(orgId: string): Promise<void> {
+  const docs = await (await col.installations()).find({ $or: [{ orgId }, { sharedWith: orgId }] }, { projection: { _id: 1 } }).toArray();
+  for (const d of docs) await releaseInstallation(d._id, orgId);
+}
+
+/** Move an installation from one org to another (caller checks the user is an admin of both). Sharing stays as it was. */
 export async function moveInstallation(installationId: number, fromOrgId: string, toOrgId: string, userId: string): Promise<boolean> {
-  const r = await (await col.installations()).updateOne({ _id: installationId, orgId: fromOrgId }, { $set: { orgId: toOrgId, claimedBy: userId, claimedAt: new Date() } });
+  const r = await (await col.installations()).updateOne(
+    { _id: installationId, orgId: fromOrgId },
+    // The new owner can't also be in its own share list; the old owner doesn't keep access.
+    { $set: { orgId: toOrgId, claimedBy: userId, claimedAt: new Date() }, $pull: { sharedWith: toOrgId } },
+  );
+  invalidateRepoIndex();
+  return r.modifiedCount > 0;
+}
+
+/**
+ * Let another organization use an installation the owner organization has connected (caller checks the user is an
+ * admin of both). Each organization keeps its own chats, projects and members; only the repositories are shared.
+ */
+export async function shareInstallation(installationId: number, ownerOrgId: string, toOrgId: string): Promise<boolean> {
+  if (ownerOrgId === toOrgId) return false;
+  const r = await (await col.installations()).updateOne({ _id: installationId, orgId: ownerOrgId }, { $addToSet: { sharedWith: toOrgId } });
+  invalidateRepoIndex();
+  return r.matchedCount > 0;
+}
+
+/** The owner stops sharing with one organization. */
+export async function unshareInstallation(installationId: number, ownerOrgId: string, fromOrgId: string): Promise<boolean> {
+  const r = await (await col.installations()).updateOne({ _id: installationId, orgId: ownerOrgId }, { $pull: { sharedWith: fromOrgId } });
   invalidateRepoIndex();
   return r.modifiedCount > 0;
 }

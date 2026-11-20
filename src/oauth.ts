@@ -14,7 +14,7 @@ import { createSession, createUser, requireUser, userOf } from "./auth.js";
 import { config, getGitHubAppConfig } from "./config.js";
 import { col, type IdentityDoc, type OAuthStateDoc } from "./db.js";
 import { HttpError } from "./github/app.js";
-import { claimInstallation } from "./github/repoIndex.js";
+import { claimInstallation, installationOwner, shareInstallation } from "./github/repoIndex.js";
 import { requireMembership } from "./orgs.js";
 
 interface Profile {
@@ -231,7 +231,15 @@ async function claimVerifiedGitHubInstallations(token: string, orgId: string, us
       "X-GitHub-Api-Version": "2022-11-28",
     });
     for (const inst of data.installations.filter((i) => String(i.app_id) === String(appId) && (onlyId == null || i.id === onlyId))) {
-      results.push(`${inst.id}:${await claimInstallation(inst.id, orgId, userId)}`);
+      let result: string = await claimInstallation(inst.id, orgId, userId);
+      // Already connected to another organization: if this person is an admin there too, share it instead of
+      // refusing (the GitHub check above proved they can access the installation).
+      if (result === "owned-by-other" && onlyId != null) {
+        const owner = await installationOwner(inst.id);
+        const adminOfOwner = owner ? await requireMembership(owner, userId, "admin").then(() => true, () => false) : false;
+        if (owner && adminOfOwner && (await shareInstallation(inst.id, owner, orgId))) result = "shared";
+      }
+      results.push(`${inst.id}:${result}`);
     }
   } catch (err) {
     // Only works with the GitHub App's own user tokens; a separate OAuth App can't list installations.

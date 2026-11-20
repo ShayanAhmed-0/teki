@@ -21,6 +21,13 @@ function pageGuard(req: Request, res: Response, admin: boolean): boolean {
   return true;
 }
 
+/** The app's key came from the host's environment (e.g. Render), not from /setup. */
+function appSetByHostEnv(): boolean {
+  return Boolean(process.env.GITHUB_APP_PRIVATE_KEY);
+}
+
+const HOST_ENV_PAGE = `<!doctype html><link rel="stylesheet" href="/style.css"><body class="page"><h1>GitHub App is set by the server's environment</h1><p>This server reads its GitHub App from the <code>GITHUB_APP_ID</code> and <code>GITHUB_APP_PRIVATE_KEY</code> environment variables, so it can't be replaced from here: a new app would not match that key, and it would be lost on the next restart. To switch apps, change those variables on your host and redeploy.</p><p>To give TEKI access to more repositories, use <b>Settings → GitHub → Install</b>.</p><p><a href="/app">Back to TEKI</a></p></body>`;
+
 const pendingStates = new Set<string>();
 
 function isPublicUrl(url: string): boolean {
@@ -40,6 +47,7 @@ export function githubRouter(): Router {
    */
   router.get("/setup", (req, res) => {
     if (!pageGuard(req, res, true)) return;
+    if (appSetByHostEnv()) return void res.status(409).type("html").send(HOST_ENV_PAGE);
     const existing = getGitHubAppConfig();
     const org = typeof req.query.org === "string" ? req.query.org.trim() : "";
     const state = crypto.randomBytes(16).toString("hex");
@@ -91,6 +99,7 @@ ${installUrl() ? `<p><a class="btn" href="${installUrl()}">Install the existing 
         return;
       }
       pendingStates.delete(state);
+      if (appSetByHostEnv()) return void res.status(409).type("html").send(HOST_ENV_PAGE);
 
       const { data } = await new Octokit().request("POST /app-manifests/{code}/conversions", { code });
       // Private key lives in ~/.teki (outside the project folder, which may be cloud-synced).

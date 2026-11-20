@@ -17,6 +17,7 @@ import type { NextFunction, Request, Response } from "express";
 import type { ObjectId } from "mongodb";
 import { col, projectFileBucket, type OrgDoc, type OrgInviteDoc, type OrgMemberDoc, type OrgRole } from "./db.js";
 import { HttpError } from "./github/app.js";
+import { releaseOrgInstallations } from "./github/repoIndex.js";
 
 export type { OrgRole } from "./db.js";
 
@@ -150,6 +151,13 @@ export function orgOf(req: Request): OrgContext {
   return req.org;
 }
 
+/** Organization names by id (ids that no longer exist are left out). */
+export async function orgNames(ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const docs = await (await col.orgs()).find({ _id: { $in: [...new Set(ids)] } }, { projection: { name: 1 } }).toArray();
+  return new Map(docs.map((d) => [d._id, d.name]));
+}
+
 export async function setLastOrg(userId: string, orgId: string): Promise<void> {
   await (await col.users()).updateOne({ _id: userId }, { $set: { lastOrgId: orgId } });
 }
@@ -174,7 +182,7 @@ export async function deleteOrg(org: OrgContext): Promise<void> {
     (await col.embeddings()).deleteMany({ orgId: org.id }),
     (await col.sows()).deleteMany({ orgId: org.id }),
     (await col.conversations()).deleteMany({ orgId: org.id }),
-    (await col.installations()).deleteMany({ orgId: org.id }),
+    releaseOrgInstallations(org.id),
     (await col.orgInvites()).deleteMany({ orgId: org.id }),
     (await col.orgMembers()).deleteMany({ orgId: org.id }),
     (await col.users()).updateMany({ lastOrgId: org.id }, { $unset: { lastOrgId: "" } }),
@@ -261,6 +269,8 @@ export interface InviteView {
   invitedBy: string;
   createdAt: string;
   expiresAt: string;
+  emailStatus: "sending" | "sent" | "failed" | null;
+  emailError: string | null;
 }
 
 const inviteView = (i: OrgInviteDoc, names: Map<string, string>): InviteView => ({
@@ -270,6 +280,9 @@ const inviteView = (i: OrgInviteDoc, names: Map<string, string>): InviteView => 
   invitedBy: names.get(i.invitedBy) ?? "",
   createdAt: i.createdAt.toISOString(),
   expiresAt: i.expiresAt.toISOString(),
+  ...(i.emailStatus === "sending" && Date.now() - i.createdAt.getTime() > 120_000
+    ? { emailStatus: "failed" as const, emailError: "The email wasn't confirmed as sent. Share the link instead, or resend." }
+    : { emailStatus: i.emailStatus ?? null, emailError: i.emailError ?? null }),
 });
 
 export async function listInvites(org: OrgContext): Promise<InviteView[]> {
@@ -283,7 +296,7 @@ export async function listInvites(org: OrgContext): Promise<InviteView[]> {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Creates an invitation and returns the secret token for the invite link (shown once / emailed). */
-export async function createInvite(org: OrgContext, actorId: string, emailInput: unknown, roleInput: unknown): Promise<{ invite: InviteView; token: string; expiresAt: Date }> {
+export async function createInvite(org: OrgContext, actorId: string, emailInput: unknown, roleInput: unknown, emailing = false): Promise<{ invite: InviteView; token: string; expiresAt: Date }> {
   assertRole(org, "admin", "invite people");
   const email = String(emailInput ?? "").trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 200) throw new HttpError(400, "Enter a valid email address.");
@@ -309,10 +322,19 @@ export async function createInvite(org: OrgContext, actorId: string, emailInput:
     invitedBy: actorId,
     createdAt: now,
     expiresAt: new Date(now.getTime() + INVITE_DAYS * 86400_000),
+    ...(emailing ? { emailStatus: "sending" as const } : {}),
   };
   await invites.insertOne(doc);
   const actor = await (await col.users()).findOne({ _id: actorId }, { projection: { name: 1 } });
   return { invite: inviteView(doc, new Map([[actorId, actor?.name ?? ""]])), token, expiresAt: doc.expiresAt };
+}
+
+/** Records how the background invite email went. */
+export async function setInviteEmailStatus(inviteId: string, status: "sent" | "failed", error?: string): Promise<void> {
+  await (await col.orgInvites()).updateOne(
+    { _id: inviteId },
+    status === "sent" ? { $set: { emailStatus: status }, $unset: { emailError: "" } } : { $set: { emailStatus: status, emailError: (error ?? "").slice(0, 300) } },
+  );
 }
 
 /** A pending invite's email and role (to send a fresh one). */

@@ -105,6 +105,21 @@ function OrgSettings({
     };
   }, [org.id]);
 
+  // Emails go out in the background: re-check the invitations until none is still sending.
+  useEffect(() => {
+    if (!invites.some((i) => i.emailStatus === "sending")) return;
+    const t = setTimeout(() => {
+      api.members(org.id).then(
+        (r) => {
+          setMembers(r.members);
+          setInvites(r.invites);
+        },
+        () => {},
+      );
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [invites, org.id]);
+
   async function run(fn: () => Promise<unknown>) {
     setError(null);
     try {
@@ -156,7 +171,7 @@ function OrgSettings({
                   await load();
                 }}
               >
-                {lastInvite && <InviteResultBox key={lastInvite.invite.id} result={lastInvite} />}
+                {lastInvite && <InviteResultBox key={lastInvite.invite.id} result={lastInvite} status={invites.find((i) => i.id === lastInvite.invite.id)} />}
               </InviteForm>
             )}
             <section>
@@ -177,11 +192,18 @@ function OrgSettings({
                       <Icon name="lock" size={14} className="text-zinc-500" />
                       <span className="min-w-0 flex-1 truncate">{i.email}</span>
                       <RoleBadge role={i.role} />
+                      {i.emailStatus === "sending" && <span className="text-[11px] text-zinc-500">Emailing…</span>}
+                      {i.emailStatus === "sent" && <span className="text-[11px] text-emerald-400/80">Emailed</span>}
+                      {i.emailStatus === "failed" && (
+                        <span className="text-[11px] text-amber-300" title={i.emailError ?? undefined}>
+                          Email failed
+                        </span>
+                      )}
                       <span className="hidden text-[11px] text-zinc-500 sm:inline">expires {new Date(i.expiresAt).toLocaleDateString()}</span>
                       <button
                         type="button"
                         className={btn}
-                        title={emailOn ? "Email a new invitation (the old link stops working)" : "Create a new link (the old one stops working)"}
+                        title={emailOn ? "New link, emailed again (the old link stops working)" : "Create a new link (the old one stops working)"}
                         onClick={() => run(async () => setLastInvite(await api.resendInvite(org.id, i.id)))}
                       >
                         {emailOn ? "Resend" : "New link"}
@@ -412,7 +434,7 @@ function InviteForm({
       <h3 className="mb-1 text-sm font-medium text-zinc-100">Invite people</h3>
       <p className="mb-3 text-xs text-zinc-500">
         {emailOn
-          ? "TEKI emails an invitation link to the address. Only someone signed in with that email can join. Links expire after 14 days."
+          ? "You get the invite link right away to share however you like, and TEKI also emails it to the address. Only someone signed in with that email can join. Links expire after 14 days."
           : "TEKI creates an invite link. Send it to the person; only someone signed in with that email can join. Links expire after 14 days. (Set up SMTP in .env to email invitations automatically.)"}
       </p>
       <form
@@ -432,7 +454,7 @@ function InviteForm({
           options={roles.map((r) => ({ value: r, label: ROLE_INFO[r].label, hint: ROLE_INFO[r].hint }))}
         />
         <button type="submit" disabled={!email.trim() || busy} className="rounded-lg bg-brand-600 px-3 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
-          {busy ? (emailOn ? "Sending…" : "Creating…") : emailOn ? "Send invitation" : "Create invite link"}
+          {busy ? "Creating…" : emailOn ? "Invite" : "Create invite link"}
         </button>
       </form>
       {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
@@ -441,43 +463,34 @@ function InviteForm({
   );
 }
 
-/** Outcome of an invitation: emailed, or a link to copy (also offered when the email went out, as a fallback). */
-function InviteResultBox({ result }: { result: InviteResult }) {
+/** A new invitation: its link right away (to copy), plus how the background email is going. */
+function InviteResultBox({ result, status }: { result: InviteResult; status?: OrgInvite }) {
   const [copied, setCopied] = useState(false);
-  const [showLink, setShowLink] = useState(!result.emailed);
-  const ok = result.emailed;
+  const email = result.invite.email;
+  const state = result.emailing ? (status?.emailStatus ?? "sending") : null;
   return (
-    <div className={`mt-3 rounded-lg border p-3 ${ok || !result.emailError ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/30 bg-amber-500/5"}`}>
-      {ok ? (
-        <p className="text-xs text-emerald-300">
-          Invitation emailed to {result.invite.email}.{" "}
-          {!showLink && (
-            <button type="button" className="underline hover:text-emerald-200" onClick={() => setShowLink(true)}>
-              Show the link
-            </button>
-          )}
+    <div className={`mt-3 rounded-lg border p-3 ${state === "failed" ? "border-amber-500/30 bg-amber-500/5" : "border-emerald-500/30 bg-emerald-500/5"}`}>
+      <p className="text-xs text-emerald-300">Invite link for {email} is ready. Copy it now; it won&apos;t be shown again.</p>
+      <div className="mt-2 flex gap-2">
+        <input readOnly value={result.link} onFocus={(e) => e.target.select()} className={`${inputCls} font-mono text-xs`} />
+        <button
+          type="button"
+          className={btn}
+          title="Copy the invite link"
+          onClick={async () => {
+            await navigator.clipboard.writeText(result.link);
+            setCopied(true);
+          }}
+        >
+          <Icon name={copied ? "check" : "copy"} size={13} />
+        </button>
+      </div>
+      {state && (
+        <p className={`mt-2 text-[11px] ${state === "failed" ? "text-amber-300" : "text-zinc-400"}`}>
+          {state === "sending" && <>Also emailing it to {email}…</>}
+          {state === "sent" && <>Also emailed to {email}.</>}
+          {state === "failed" && <>The email to {email} couldn&apos;t be sent{status?.emailError ? ` (${status.emailError})` : ""}. Share the link above instead.</>}
         </p>
-      ) : result.emailError ? (
-        <p className="text-xs text-amber-300">
-          Couldn&apos;t email {result.invite.email} ({result.emailError}). Copy the link and send it yourself; it won&apos;t be shown again.
-        </p>
-      ) : (
-        <p className="text-xs text-emerald-300">Invite for {result.invite.email}. Copy the link now; it won&apos;t be shown again.</p>
-      )}
-      {showLink && (
-        <div className="mt-2 flex gap-2">
-          <input readOnly value={result.link} onFocus={(e) => e.target.select()} className={`${inputCls} font-mono text-xs`} />
-          <button
-            type="button"
-            className={btn}
-            onClick={async () => {
-              await navigator.clipboard.writeText(result.link);
-              setCopied(true);
-            }}
-          >
-            <Icon name={copied ? "check" : "copy"} size={13} />
-          </button>
-        </div>
       )}
     </div>
   );

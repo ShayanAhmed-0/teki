@@ -19,8 +19,8 @@ TEKI (Technically Eligible Knowledge Interface) answers questions about your cod
 
 ### Setting up a team organization (in order)
 1. **Create it**: switcher → "Create a team organization". TEKI then opens the organization's setup page.
-2. **Connect GitHub**: Settings → GitHub → "Install on a GitHub account / organization" (repeat for each GitHub organization; an owner of that GitHub org has to approve it), or "Connect existing installations" if the TEKI GitHub App is already installed there. A GitHub account/organization can be connected to only **one** TEKI workspace at a time: if it's connected to your personal workspace, move it with the "Move to…" option next to it in Settings → GitHub (you must be an admin of both).
-3. **Invite your team**: switcher → "Organization settings" → People → enter their email and pick a role. If email is set up on the server, TEKI emails the invitation; otherwise copy the link and send it yourself.
+2. **Connect GitHub**: Settings → GitHub → "Install on a GitHub account / organization" (repeat for each GitHub organization; an owner of that GitHub org has to approve it), or "Connect existing installations" if the TEKI GitHub App is already installed there. A GitHub account/organization is connected by **one** TEKI workspace (its owner), which can **share** it with other workspaces: if it's connected to your personal workspace and you want it in an organization too, open your personal workspace → Settings → GitHub → "Share with…" next to it (you must be an admin of both). Both workspaces then see its repositories; chats, projects and members stay separate. Installing the app again from the organization does the same automatically if you're an admin of the workspace that has it. To hand it over completely instead, use "Move to…".
+3. **Invite your team**: switcher → "Organization settings" → People → enter their email and pick a role. The invite link appears right away (copy it and share it however you like; it is shown only once). If email is set up on the server, TEKI also emails it in the background; the pending invitations list shows "Emailing…", "Emailed" or "Email failed" (then share the link, or Resend for a new one).
 4. **Bring in projects**: create projects there, or move existing ones from your personal workspace (open the project → "Access & organization" → "Move to another organization").
 
 ### Organization settings
@@ -35,7 +35,7 @@ Open the switcher → "Organization settings". Tabs:
 |---|---|
 | Viewer | Read projects, SOWs, files; chat with TEKI. Can't change shared content. |
 | Member | Everything a viewer can, plus create and edit projects, SOWs, screenshots and documents, and move their own projects. |
-| Admin | Everything a member can, plus invite and remove members/viewers, connect/disconnect/move GitHub accounts, delete projects, rename the organization, restrict or move any project. |
+| Admin | Everything a member can, plus invite and remove members/viewers, connect/disconnect/move/share GitHub accounts, delete projects, rename the organization, restrict or move any project. |
 | Owner | Exactly one. Everything, plus add/remove admins, transfer ownership, delete the organization. |
 - Admins can't change other admins; only the owner can. The owner can't leave without transferring ownership first.
 - Your role is shown under the workspace name in the switcher.
@@ -47,7 +47,7 @@ Open the switcher → "Organization settings". Tabs:
 
 ## GitHub
 - TEKI reads code through the **TEKI GitHub App**. The server admin creates it once (/setup). It needs to be made public on GitHub to install it on GitHub organizations you don't own.
-- Settings → GitHub lists the GitHub accounts connected to the **current workspace** and how many repositories it can read. "Refresh" reloads the repository list.
+- Settings → GitHub lists the GitHub accounts connected to the **current workspace** and how many repositories it can read. "Refresh" reloads the repository list. Accounts another workspace shared with this one say "Shared from <workspace>"; "Remove" stops using them here without affecting the owner. The owner sees "Also used by …" and can stop sharing with the × on a workspace. If the owner disconnects a shared account, the first workspace it was shared with takes it over. Deleting an organization doesn't take shared accounts away from the other workspaces.
 - New repos appear automatically if the app was installed on "all repositories"; otherwise add them in GitHub's app installation settings.
 
 ## Chats
