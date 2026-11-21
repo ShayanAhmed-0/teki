@@ -42,6 +42,8 @@ export function applyEvent(t: AssistantItem, e: AgentEvent): AssistantItem {
     }
     case "text":
       return { ...t, answer: t.answer + e.delta };
+    case "text_reset":
+      return { ...t, answer: e.answer };
     case "tool_call":
       return { ...t, trace: [...t.trace, { kind: "tool", tool: { id: e.id, name: e.name, input: e.input } }] };
     case "tool_result":

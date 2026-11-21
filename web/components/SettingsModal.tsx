@@ -653,7 +653,7 @@ function PreferencesTab() {
         checked={s.prefs.enterToSend}
         onChange={(v) => set({ enterToSend: v })}
       />
-      <p className="mt-3 text-xs text-zinc-500">Settings are saved automatically on the TEKI server (~/.teki/settings.json).</p>
+      <p className="mt-3 text-xs text-zinc-500">Preferences are saved automatically to your account, so they follow you to any device.</p>
     </div>
   );
 }

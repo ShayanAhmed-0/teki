@@ -88,6 +88,8 @@ export type Usage = { input: number; output: number; cacheRead: number };
 export type AgentEvent =
   | { type: "thinking"; delta: string }
   | { type: "text"; delta: string }
+  /** Replace the streamed answer so far (drops a looping reply before a retry). */
+  | { type: "text_reset"; answer: string }
   | { type: "tool_call"; id: string; name: string; input: unknown }
   | { type: "tool_result"; id: string; name: string; ok: boolean; summary: string }
   | { type: "report"; report: SowReport }

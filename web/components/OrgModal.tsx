@@ -131,7 +131,8 @@ function OrgSettings({
   }
 
   return (
-    <div className="flex flex-col text-sm">
+    // Fixed minimum height so the modal (centred on screen) doesn't resize and make the tab bar jump between tabs.
+    <div className="flex min-h-[min(470px,calc(85vh-3.5rem))] flex-col text-sm">
       <div className="flex items-center gap-1 border-b border-zinc-800 px-5 pt-3">
         {TABS.map((t) => (
           <button

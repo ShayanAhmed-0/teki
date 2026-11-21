@@ -98,6 +98,7 @@ export function publicHelpRouter(): Router {
     const send = (e: AgentEvent) => {
       if (!open()) return;
       if (e.type === "text") res.write(`data: ${JSON.stringify({ type: "text", delta: e.delta })}\n\n`);
+      else if (e.type === "text_reset") res.write(`data: ${JSON.stringify({ type: "text_reset", answer: e.answer })}\n\n`);
       else if (e.type === "error") res.write(`data: ${JSON.stringify({ type: "error", message: "Something went wrong. Please try again." })}\n\n`);
     };
     try {

@@ -32,62 +32,87 @@ export const runOpenAICompatibleTurn: ProviderAdapter = async (input) => {
   let stopReason: string | null = null;
 
   for (let iteration = 0; iteration < input.maxIterations; iteration++) {
-    const stream = await client.chat.completions.create(
-      {
-        model: provider.model,
-        messages: [{ role: "system", content: input.system }, ...messages],
-        tools,
-        stream: true,
-        ...(provider.preset.streamUsage ? { stream_options: { include_usage: true } } : {}),
-      },
-      { signal: input.signal },
-    );
-
     let content = "";
     // Reasoning text, keyed by the field name the provider used, so it can be echoed back verbatim
     // (DeepSeek requires `reasoning_content` to be returned during a tool loop; OpenRouter accepts `reasoning`).
-    const reasoningByField: Record<string, string> = {};
+    let reasoningByField: Record<string, string> = {};
     type Call = { id: string; name: string; args: string; extra?: Record<string, unknown> };
-    const calls: Call[] = [];
-    const callByIndex = new Map<number, Call>();
-    stopReason = null;
+    let calls: Call[] = [];
 
-    for await (const chunk of stream) {
-      if (chunk.usage) {
-        usage.input += chunk.usage.prompt_tokens ?? 0;
-        usage.output += chunk.usage.completion_tokens ?? 0;
-        usage.cacheRead += chunk.usage.prompt_tokens_details?.cached_tokens ?? 0;
-      }
-      const choice = chunk.choices?.[0];
-      if (!choice) continue;
-      const delta = choice.delta as typeof choice.delta & Record<string, unknown>;
-      for (const field of ["reasoning_content", "reasoning"] as const) {
-        const r = delta[field];
-        if (typeof r === "string" && r) {
-          reasoningByField[field] = (reasoningByField[field] ?? "") + r;
-          emit({ type: "thinking", delta: r });
+    // Small models (e.g. Gemini flash-lite) sometimes fall into a loop, repeating one syllable for hundreds
+    // of tokens. Spot it while streaming, throw the garbage away (client included) and ask again, cooler.
+    for (let attempt = 0; ; attempt++) {
+      content = "";
+      reasoningByField = {};
+      calls = [];
+      const callByIndex = new Map<number, Call>();
+      stopReason = null;
+      const local = new AbortController();
+      const onAbort = () => local.abort();
+      input.signal?.addEventListener("abort", onAbort);
+      let looped = false;
+      try {
+        const stream = await client.chat.completions.create(
+          {
+            model: provider.model,
+            messages: [{ role: "system", content: input.system }, ...messages],
+            tools,
+            stream: true,
+            ...(attempt > 0 ? { temperature: 0.3 } : {}),
+            ...(provider.preset.streamUsage ? { stream_options: { include_usage: true } } : {}),
+          },
+          { signal: local.signal },
+        );
+        for await (const chunk of stream) {
+          if (chunk.usage) {
+            usage.input += chunk.usage.prompt_tokens ?? 0;
+            usage.output += chunk.usage.completion_tokens ?? 0;
+            usage.cacheRead += chunk.usage.prompt_tokens_details?.cached_tokens ?? 0;
+          }
+          const choice = chunk.choices?.[0];
+          if (!choice) continue;
+          const delta = choice.delta as typeof choice.delta & Record<string, unknown>;
+          for (const field of ["reasoning_content", "reasoning"] as const) {
+            const r = delta[field];
+            if (typeof r === "string" && r) {
+              reasoningByField[field] = (reasoningByField[field] ?? "") + r;
+              emit({ type: "thinking", delta: r });
+            }
+          }
+          if (delta.content) {
+            content += delta.content;
+            emit({ type: "text", delta: delta.content });
+            if (attempt < 2 && isLooping(content)) {
+              looped = true;
+              local.abort();
+              break;
+            }
+          }
+          for (const tc of delta.tool_calls ?? []) {
+            const tcx = tc as typeof tc & { extra_content?: Record<string, unknown> };
+            let entry = tc.index != null ? callByIndex.get(tc.index) : undefined;
+            // Some providers repeat an index (or omit it) for distinct parallel calls: a new id means a new call.
+            if (!entry || (tc.id && entry.id && tc.id !== entry.id)) {
+              entry = { id: "", name: "", args: "" };
+              calls.push(entry);
+              if (tc.index != null) callByIndex.set(tc.index, entry);
+            }
+            if (tc.id) entry.id = tc.id;
+            if (tc.function?.name) entry.name += tc.function.name;
+            if (tc.function?.arguments) entry.args += tc.function.arguments;
+            // Gemini attaches thought signatures here and requires them back on the next request.
+            if (tcx.extra_content) entry.extra = { ...entry.extra, ...tcx.extra_content };
+          }
+          if (choice.finish_reason) stopReason = choice.finish_reason;
         }
+      } catch (err) {
+        if (!looped) throw err;
+      } finally {
+        input.signal?.removeEventListener("abort", onAbort);
       }
-      if (delta.content) {
-        content += delta.content;
-        emit({ type: "text", delta: delta.content });
-      }
-      for (const tc of delta.tool_calls ?? []) {
-        const tcx = tc as typeof tc & { extra_content?: Record<string, unknown> };
-        let entry = tc.index != null ? callByIndex.get(tc.index) : undefined;
-        // Some providers repeat an index (or omit it) for distinct parallel calls: a new id means a new call.
-        if (!entry || (tc.id && entry.id && tc.id !== entry.id)) {
-          entry = { id: "", name: "", args: "" };
-          calls.push(entry);
-          if (tc.index != null) callByIndex.set(tc.index, entry);
-        }
-        if (tc.id) entry.id = tc.id;
-        if (tc.function?.name) entry.name += tc.function.name;
-        if (tc.function?.arguments) entry.args += tc.function.arguments;
-        // Gemini attaches thought signatures here and requires them back on the next request.
-        if (tcx.extra_content) entry.extra = { ...entry.extra, ...tcx.extra_content };
-      }
-      if (choice.finish_reason) stopReason = choice.finish_reason;
+      if (!looped) break;
+      console.warn(`[agent] ${provider.model} looped (${content.length} chars); retrying (attempt ${attempt + 2})`);
+      emit({ type: "text_reset", answer: answer ? answer + "\n\n" : "" });
     }
 
     const toolCalls = calls.filter((c) => c.name).map((c) => ({ ...c, id: c.id || makeCallId() }));
@@ -161,4 +186,25 @@ export async function listOpenAICompatibleModels(p: Pick<ResolvedProvider, "apiK
   const ids: string[] = [];
   for await (const m of client.models.list()) ids.push(m.id.replace(/^models\//, ""));
   return ids.sort();
+}
+
+/**
+ * True when the tail of the text is one short unit (with letters) repeated over and over, e.g.
+ * "ốngốngống…". Unit must contain a letter so markdown rules ("-----", "|---|---|") never trip it.
+ */
+export function isLooping(text: string): boolean {
+  const WINDOW = 400;
+  if (text.length < WINDOW) return false;
+  const tail = text.slice(-WINDOW);
+  for (let p = 1; p <= 40; p++) {
+    let periodic = true;
+    for (let i = p; i < WINDOW; i++) {
+      if (tail.charCodeAt(i) !== tail.charCodeAt(i - p)) {
+        periodic = false;
+        break;
+      }
+    }
+    if (periodic) return /\p{L}/u.test(tail.slice(0, p));
+  }
+  return false;
 }

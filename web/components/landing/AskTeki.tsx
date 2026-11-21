@@ -91,8 +91,9 @@ export default function AskTeki() {
           const line = buffer.slice(0, idx).split("\n").find((l) => l.startsWith("data: "));
           buffer = buffer.slice(idx + 2);
           if (!line) continue;
-          const e = JSON.parse(line.slice(6)) as { type: string; delta?: string; message?: string };
+          const e = JSON.parse(line.slice(6)) as { type: string; delta?: string; answer?: string; message?: string };
           if (e.type === "text" && e.delta) setLast((m) => ({ ...m, text: m.text + e.delta }));
+          if (e.type === "text_reset") setLast((m) => ({ ...m, text: e.answer ?? "" }));
           if (e.type === "error") throw new Error(e.message);
         }
       }
