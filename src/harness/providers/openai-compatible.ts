@@ -59,6 +59,7 @@ export const runOpenAICompatibleTurn: ProviderAdapter = async (input) => {
             tools,
             stream: true,
             ...(attempt > 0 ? { temperature: 0.3 } : {}),
+            ...(provider.preset.maxTokens ? { max_tokens: provider.preset.maxTokens } : {}),
             ...(provider.preset.streamUsage ? { stream_options: { include_usage: true } } : {}),
           },
           { signal: local.signal },
@@ -137,7 +138,10 @@ export const runOpenAICompatibleTurn: ProviderAdapter = async (input) => {
         : {}),
     } as Msg);
 
-    if (toolCalls.length === 0) break;
+    if (toolCalls.length === 0) {
+      if (stopReason === "length") emit({ type: "notice", message: "The answer hit the model's output limit and may be cut off." });
+      break;
+    }
     if (stopReason === "length") {
       // Tool arguments may be truncated; don't run them.
       messages.pop();

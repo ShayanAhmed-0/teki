@@ -15,6 +15,8 @@ export interface ProviderPreset {
   needsKey: boolean;
   /** Request token usage in the stream (`stream_options.include_usage`); off where unsupported/unknown. */
   streamUsage?: boolean;
+  /** Output token cap to request. Gemini otherwise stops at ~8k tokens (reasoning included) and reports a normal "stop", cutting long answers off. */
+  maxTokens?: number;
   defaultModel?: string;
   keyUrl?: string;
 }
@@ -22,7 +24,7 @@ export interface ProviderPreset {
 export const PROVIDER_PRESETS: ProviderPreset[] = [
   { id: "anthropic", label: "Anthropic (Claude)", kind: "anthropic", needsKey: true, defaultModel: "claude-opus-5-5", keyUrl: "https://console.anthropic.com/settings/keys" },
   { id: "openai", label: "OpenAI", kind: "openai-compatible", baseURL: "https://api.openai.com/v1", needsKey: true, streamUsage: true, keyUrl: "https://platform.openai.com/api-keys" },
-  { id: "gemini", label: "Google Gemini", kind: "openai-compatible", baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/", needsKey: true, streamUsage: true, keyUrl: "https://aistudio.google.com/apikey" },
+  { id: "gemini", label: "Google Gemini", kind: "openai-compatible", baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/", needsKey: true, streamUsage: true, maxTokens: 32768, keyUrl: "https://aistudio.google.com/apikey" },
   { id: "openrouter", label: "OpenRouter", kind: "openai-compatible", baseURL: "https://openrouter.ai/api/v1", needsKey: true, streamUsage: true, keyUrl: "https://openrouter.ai/keys" },
   { id: "groq", label: "Groq", kind: "openai-compatible", baseURL: "https://api.groq.com/openai/v1", needsKey: true, streamUsage: true, keyUrl: "https://console.groq.com/keys" },
   { id: "mistral", label: "Mistral", kind: "openai-compatible", baseURL: "https://api.mistral.ai/v1", needsKey: true, keyUrl: "https://console.mistral.ai/api-keys" },

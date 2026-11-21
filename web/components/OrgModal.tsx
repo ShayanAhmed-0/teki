@@ -209,7 +209,14 @@ function OrgSettings({
                       >
                         {emailOn ? "Resend" : "New link"}
                       </button>
-                      <button type="button" className={danger} onClick={() => run(() => api.revokeInvite(org.id, i.id))}>
+                      <button type="button" className={danger} onClick={() =>
+                          run(async () => {
+                            await api.revokeInvite(org.id, i.id);
+                            // The link shown above stops working, so don't keep offering it.
+                            setLastInvite((cur) => (cur?.invite.id === i.id ? null : cur));
+                          })
+                        }
+                      >
                         Revoke
                       </button>
                     </li>
