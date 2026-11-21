@@ -65,6 +65,7 @@ export async function runTurn(
     emit({ type: "notice", message: `Switched to ${provider.preset.label} · ${provider.model}. Earlier Q&A is carried over; earlier tool results are not.` });
   }
 
+  const freshAnalysis = Boolean(sow && sow.report.requirements.length === 0);
   const adapter = provider.kind === "anthropic" ? runAnthropicTurn : runOpenAICompatibleTurn;
   const result = await adapter({
     provider,
@@ -88,8 +89,10 @@ export async function runTurn(
             ...(sow ? createSowTools(sow, emit) : []),
             ...(files ? createFileTools(files, emit) : []),
           ],
-    nativeHistory: sameProvider ? convo.native!.messages : null,
-    transcript: convo.transcript,
+    // A new or re-run SOW analysis (empty report) starts from a clean slate: with an earlier analysis in the
+    // history, small models tend to repeat it in prose and record nothing, leaving the report empty.
+    nativeHistory: sameProvider && !freshAnalysis ? convo.native!.messages : null,
+    transcript: freshAnalysis ? [] : convo.transcript,
     userText,
     emit,
     signal,
