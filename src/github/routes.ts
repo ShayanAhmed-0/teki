@@ -22,7 +22,7 @@ function pageGuard(req: Request, res: Response, admin: boolean): boolean {
 }
 
 /** The app's key came from the host's environment (e.g. Render), not from /setup. */
-function appSetByHostEnv(): boolean {
+export function appSetByHostEnv(): boolean {
   return Boolean(process.env.GITHUB_APP_PRIVATE_KEY);
 }
 

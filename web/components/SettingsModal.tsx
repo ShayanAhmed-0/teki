@@ -605,7 +605,7 @@ function GitHubTab({ status, user, installResult }: { status: Status; user: User
             Connect existing installations
           </a>
         )}
-        {isAdmin && (
+        {isAdmin && !status.appFromEnv && (
           <a href="/setup" className="rounded-lg border border-zinc-800 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800">
             Re-run app setup
           </a>

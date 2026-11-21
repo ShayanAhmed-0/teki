@@ -81,7 +81,10 @@ function Shell({ status, user }: { status: Status; user: User }) {
   const [invite, setInvite] = useState<string | null>(initial.invite);
   const [start, setStart] = useState<ChatStart | null>(null);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>(
-    initial.settings === "account" || initial.authError ? "account" : initial.installed || !status.githubConfigured ? "github" : "model",
+    initial.authError
+      ? "account"
+      : (["account", "model", "github", "preferences"] as const).find((t) => t === initial.settings) ??
+          (initial.installed || !status.githubConfigured ? "github" : "model"),
   );
   // Open settings right away after installing the GitHub App, or when the model isn't configured yet.
   const [settingsOpen, setSettingsOpen] = useState(

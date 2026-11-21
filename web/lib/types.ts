@@ -29,6 +29,8 @@ export interface Status {
   inviteEmails?: boolean;
   /** Meaning-based project search (embeddings configured). */
   semanticSearch?: boolean;
+  /** The GitHub App comes from the host environment, so /setup can't replace it. */
+  appFromEnv?: boolean;
 }
 
 export interface ProviderPreset {

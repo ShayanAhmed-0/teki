@@ -26,7 +26,7 @@ import {
   shareInstallation,
   unshareInstallation,
 } from "./github/repoIndex.js";
-import { githubRouter, registerWebhookHandlers } from "./github/routes.js";
+import { appSetByHostEnv, githubRouter, registerWebhookHandlers } from "./github/routes.js";
 import { listModels, runTurn, type AgentEvent } from "./harness/agent.js";
 import { applyEvent, type AssistantItem } from "./harness/display.js";
 import { PROVIDER_PRESETS, ProviderConfigError } from "./harness/providers/presets.js";
@@ -92,6 +92,7 @@ app.get("/api/status", (req, res) => {
     installUrl: req.user ? installUrl() : null,
     inviteEmails: mailEnabled(),
     semanticSearch: embeddingsEnabled(),
+    appFromEnv: appSetByHostEnv(),
   });
 });
 
