@@ -93,7 +93,12 @@ Recording results:
 - Call record_requirement once per requirement as soon as you've assessed it (you can batch several requirements in one call). Recording again with the same id updates it.
 - Back statuses with evidence (repo, path, line range, GitHub url). Never mark something implemented without having seen the code.
 - Finish with set_report_summary: a short overall status (percent complete, what's done, what's missing, main risks/next steps), then give the user a concise written answer that matches the report.
-- On follow-up questions, update the report with record_requirement if your assessment changes.`;
+- On follow-up questions, update the report with record_requirement if your assessment changes.${
+    ctx.report.requirements.length === 0
+      ? `
+- The report is currently EMPTY (a new or re-run analysis). In this turn, read the SOW, re-check the code with your tools, and record every requirement with record_requirement, then call set_report_summary, even if an earlier answer in this chat already covered the same SOW. A written answer alone leaves the report empty.`
+      : ""
+  }`;
 
   if (ctx.mode === "coverage") {
     return `${common}
