@@ -611,7 +611,7 @@ function GitHubTab({ status, user, installResult }: { status: Status; user: User
           </a>
         )}
       </div>
-      {!canManage && current && (
+      {mine !== null && !canManage && current && (
         <p className="text-xs text-zinc-500">Only admins and the owner of {current.name} can connect GitHub accounts.</p>
       )}
       {canManage && (
