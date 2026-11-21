@@ -94,6 +94,9 @@ export async function runTurn(
     emit,
     signal,
     maxIterations: 40,
+    // An empty SOW report (new or re-run analysis) must be rebuilt from the code; without this, small models
+    // sometimes just repeat an earlier answer from the history and record nothing.
+    requireTool: Boolean(sow && sow.report.requirements.length === 0),
   });
 
   convo.native = { key, messages: result.nativeHistory };

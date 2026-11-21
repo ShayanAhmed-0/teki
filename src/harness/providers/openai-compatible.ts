@@ -57,6 +57,7 @@ export const runOpenAICompatibleTurn: ProviderAdapter = async (input) => {
             model: provider.model,
             messages: [{ role: "system", content: input.system }, ...messages],
             tools,
+            ...(iteration === 0 && input.requireTool && tools.length ? { tool_choice: "required" as const } : {}),
             stream: true,
             ...(attempt > 0 ? { temperature: 0.3 } : {}),
             ...(provider.preset.maxTokens ? { max_tokens: provider.preset.maxTokens } : {}),
