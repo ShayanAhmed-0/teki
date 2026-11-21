@@ -8,6 +8,7 @@ import { HttpError } from "./github/app.js";
 import { claimUnclaimedInstallations } from "./github/repoIndex.js";
 import { ensurePersonalOrg } from "./orgs.js";
 import { importLegacyFileData } from "./store.js";
+import { memo } from "./requestCache.js";
 
 const scrypt = promisify(crypto.scrypt) as (pw: string, salt: Buffer, len: number, opts: crypto.ScryptOptions) => Promise<Buffer>;
 const SCRYPT = { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
@@ -132,11 +133,13 @@ export async function loadUser(req: Request, _res: Response, next: NextFunction)
   try {
     const token = parseCookies(req.headers.cookie)[COOKIE];
     if (token) {
-      const session = await (await col.sessions()).findOne({ _id: sha256(token) });
-      if (session && session.expiresAt > new Date()) {
+      const found = await memo(`session:${sha256(token)}`, async () => {
+        const session = await (await col.sessions()).findOne({ _id: sha256(token) });
+        if (!session) return null;
         const user = await (await col.users()).findOne({ _id: session.userId });
-        if (user) req.user = toAuthUser(user);
-      }
+        return user ? { user: toAuthUser(user), expiresAt: session.expiresAt } : null;
+      });
+      if (found && found.expiresAt > new Date()) req.user = found.user;
     }
     next();
   } catch (err) {

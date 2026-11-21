@@ -5,6 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 import { RequestError } from "octokit";
 import { authRouter, loadUser, requireAdmin, requireUser, userOf } from "./auth.js";
+import { clearMemo } from "./requestCache.js";
 import { config, getGitHubAppConfig, migrateLegacyPrivateKey, ROOT_DIR } from "./config.js";
 import { col, getDb } from "./db.js";
 import { backfillEmbeddings, embeddingsEnabled } from "./embeddings.js";
@@ -51,6 +52,15 @@ app.set("trust proxy", !trustProxy ? "loopback" : trustProxy === "true" ? true :
 const busy = new Set<string>();
 
 app.use(express.static(path.join(ROOT_DIR, "public"))); // style.css for the /setup page
+// Identity lookups are memoized briefly (requestCache.ts); anything that may change data clears the memo,
+// before and after it runs. Sign-in, OAuth and GitHub App callbacks count too, even as GETs.
+app.use((req, res, next) => {
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) || /^\/(auth|github|setup)(\/|$)/.test(req.path)) {
+    clearMemo();
+    res.on("finish", clearMemo);
+  }
+  next();
+});
 app.use(loadUser);
 app.use(githubRouter());
 app.use(express.json({ limit: "2mb" }));

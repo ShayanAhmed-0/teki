@@ -65,7 +65,11 @@ export default function Sidebar({
   const visibleProjects = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = (projects ?? []).filter(
-      (p) => !q || p.name.toLowerCase().includes(q) || p.client.toLowerCase().includes(q) || p.tags.some((t) => t.toLowerCase().includes(q)),
+      (p) =>
+        !q ||
+        [p.name, p.client, p.description, ...p.tags, ...p.repos.map((r) => r.fullName), ...p.links.map((l) => l.url)].some((s) =>
+          (s ?? "").toLowerCase().includes(q),
+        ),
     );
     return q || showAllProjects ? list : list.slice(0, 6);
   }, [projects, query, showAllProjects]);

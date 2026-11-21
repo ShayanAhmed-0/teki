@@ -18,6 +18,7 @@ import type { ObjectId } from "mongodb";
 import { col, projectFileBucket, type OrgDoc, type OrgInviteDoc, type OrgMemberDoc, type OrgRole } from "./db.js";
 import { HttpError } from "./github/app.js";
 import { releaseOrgInstallations } from "./github/repoIndex.js";
+import { memo } from "./requestCache.js";
 
 export type { OrgRole } from "./db.js";
 
@@ -138,7 +139,9 @@ export async function loadOrg(req: Request, _res: Response, next: NextFunction) 
     // Invitation links work regardless of which organization the browser has selected.
     if (req.user && !req.path.startsWith("/invites/")) {
       const header = req.get("x-teki-org");
-      req.org = await resolveOrg(req.user, header ? header.trim() : undefined);
+      const user = req.user;
+      const requested = header ? header.trim() : undefined;
+      req.org = await memo(`org:${user.id}:${requested ?? ""}`, () => resolveOrg(user, requested));
     }
     next();
   } catch (err) {

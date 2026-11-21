@@ -151,7 +151,26 @@ function blocks(tokens: Token[]): Block[] {
 }
 
 export function parseMarkdown(markdown: string): Block[] {
-  return blocks(new Lexer({ gfm: true }).lex(markdown));
+  return blocks(new Lexer({ gfm: true }).lex(tidyMarkdown(markdown)));
+}
+
+/**
+ * Tidies model-written Markdown before rendering: models sometimes repeat a citation link as the first line
+ * of a code block, wrap links in backticks, or leave brackets in GitHub URLs (Next.js [id] routes), all of
+ * which show up as raw "[file:1-2](https://…)" text. Keep in sync with tidyMarkdown in web/components/Messages.tsx.
+ */
+export function tidyMarkdown(markdown: string): string {
+  // A Markdown link whose text may itself contain brackets (Next.js routes like [id] or [[...slug]]).
+  const LINK = String.raw`\[((?:[^\[\]\n]|\[(?:[^\[\]\n]|\[[^\[\]\n]*\])*\])+)\]\((https?:\/\/[^\s)]+)\)`;
+  return (
+    markdown
+      // 1. A code block whose first line only repeats a citation link: drop that line.
+      .replace(/^([ \t]*(?:```|~~~)[^\n]*\n)[ \t]*(?:\/\/|#|--)?[ \t]*\[[^\n]+\]\(https?:\/\/[^)\s]+\)[ \t]*\n/gm, "$1")
+      // 2. A link wrapped in backticks renders as raw code: unwrap it.
+      .replace(new RegExp("`(" + LINK + ")`", "g"), "$1")
+      // 3. Brackets inside a link's URL can stop it parsing as a link: percent-encode them.
+      .replace(new RegExp(LINK, "g"), (_m, text: string, url: string) => `[${text}](${url.replace(/\[/g, "%5B").replace(/\]/g, "%5D")})`)
+  );
 }
 
 export const plain = (inline: Inline[]): string => inline.map((i) => i.text).join("").trim();
