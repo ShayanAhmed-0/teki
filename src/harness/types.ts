@@ -32,8 +32,6 @@ export interface TurnInput {
   emit: (e: AgentEvent) => void;
   signal?: AbortSignal;
   maxIterations: number;
-  /** Make the first model step call a tool (where the provider supports forcing it). */
-  requireTool?: boolean;
 }
 
 export interface TurnOutput {
