@@ -9,7 +9,7 @@ import { MODE_LABELS, refreshSows, useSows } from "@/lib/sows";
 import type { OrgMember, Project, ProjectDetail, ProjectFile, ProjectLink, ProjectLinkKind, ProjectMoveResult, ProjectPatch, RepoRef, SowMode, SowSummary } from "@/lib/types";
 import { RepoPicker } from "./Composer";
 import { Select } from "./Select";
-import { Icon, inputCls, type IconName } from "./ui";
+import { Icon, inputCls, type IconName, SidebarButton } from "./ui";
 
 export interface ProjectChatStart {
   projectId: string;
@@ -78,32 +78,28 @@ export default function ProjectView({
 
   return (
     <main className="relative flex h-full min-w-0 flex-1 flex-col bg-[radial-gradient(ellipse_at_top,rgba(2,119,189,0.04),transparent_60%)]">
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-zinc-800/60 px-4">
-        {sidebarHidden && (
-          <button type="button" onClick={onShowSidebar} title="Show sidebar" className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200">
-            <Icon name="sidebar" />
-          </button>
-        )}
-        <Icon name="folder" className="text-brand-300" />
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-zinc-800/60 px-3 sm:px-4">
+        <SidebarButton sidebarHidden={sidebarHidden} onClick={onShowSidebar} />
+        <Icon name="folder" className="hidden shrink-0 text-brand-300 sm:block" />
         <h1 className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-200">{project?.name ?? "Project"}</h1>
         {project?.access.restricted && (
-          <span className="flex items-center gap-1 rounded-full bg-amber-400/10 px-2 py-0.5 text-[11px] text-amber-300 ring-1 ring-amber-400/25" title="Only some members of the organization can see this project">
-            <Icon name="lock" size={11} /> Restricted
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-400/10 px-2 py-0.5 text-[11px] text-amber-300 ring-1 ring-amber-400/25" title="Only some members of the organization can see this project">
+            <Icon name="lock" size={11} /> <span className="hidden sm:inline">Restricted</span>
           </span>
         )}
         {project && !moved && (
           <button
             type="button"
             onClick={() => onStartChat({ projectId, repos: project.repos })}
-            className="flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500"
+            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500"
           >
-            <Icon name="chat" size={13} /> New chat in project
+            <Icon name="chat" size={13} /> New chat<span className="hidden sm:inline"> in project</span>
           </button>
         )}
       </header>
 
       <div className="teki-scroll min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 pt-6 pb-16">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-3 pt-4 pb-16 sm:gap-5 sm:px-4 sm:pt-6">
           {moved && <MovedNotice result={moved} />}
           {loadError && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">{loadError}</p>}
           {!project && !loadError && !moved && <p className="py-20 text-center text-sm text-zinc-500">Loading project…</p>}
@@ -153,13 +149,13 @@ function Card({ icon, title, action, children, hint }: { icon: IconName; title: 
     hint = undefined;
   }
   return (
-    <section className="rounded-2xl border border-zinc-800 bg-zinc-900/40">
-      <div className="flex items-center gap-2 border-b border-zinc-800/80 px-4 py-2.5">
-        <Icon name={icon} size={15} className="text-brand-300" />
-        <h2 className="flex-1 text-sm font-medium text-zinc-100">{title}</h2>
+    <section className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/40">
+      <div className="flex items-center gap-2 border-b border-zinc-800/80 px-3 py-2.5 sm:px-4">
+        <Icon name={icon} size={15} className="shrink-0 text-brand-300" />
+        <h2 className="min-w-0 flex-1 text-sm font-medium text-zinc-100">{title}</h2>
         {action}
       </div>
-      <div className="p-4">
+      <div className="p-3 sm:p-4">
         {hint && <p className="mb-3 text-xs text-zinc-500">{hint}</p>}
         {children}
       </div>
@@ -263,14 +259,14 @@ function InlineText({
 function Overview({ project, onSave }: { project: ProjectDetail; onSave: (p: ProjectPatch) => void }) {
   return (
     <div className="flex flex-col gap-1">
-      <InlineText value={project.name} placeholder="Project name" onSave={(name) => name && onSave({ name })} className="text-2xl font-semibold text-zinc-100" />
+      <InlineText value={project.name} placeholder="Project name" onSave={(name) => name && onSave({ name })} className="text-xl font-semibold text-zinc-100 sm:text-2xl" />
       <div className="flex flex-wrap items-center gap-2">
         <InlineText value={project.client} placeholder="Client (optional)" onSave={(client) => onSave({ client })} className="max-w-56 text-sm text-zinc-400" />
         <InlineText
           value={project.tags.join(", ")}
           placeholder="Tags, comma separated (e.g. e-commerce, stripe, react)"
           onSave={(t) => onSave({ tags: t.split(",").map((x) => x.trim()).filter(Boolean) })}
-          className="min-w-64 flex-1 text-sm text-zinc-400"
+          className="min-w-full flex-1 text-sm text-zinc-400 sm:min-w-64"
         />
       </div>
       {project.tags.length > 0 && (
@@ -350,7 +346,7 @@ function ReposCard({ project, githubConfigured, onSave }: { project: ProjectDeta
                 <BranchSelect repo={r} onChange={(ref) => setRef(r.fullName, ref)} />
               )}
               {!ro && (
-                <button type="button" onClick={() => commit(repos.filter((x) => x !== r))} className="text-zinc-600 opacity-0 group-hover:opacity-100 hover:text-red-400" title="Remove">
+                <button type="button" onClick={() => commit(repos.filter((x) => x !== r))} className="text-zinc-600 opacity-0 group-hover:opacity-100 touch:opacity-100 hover:text-red-400" title="Remove">
                   <Icon name="x" size={13} />
                 </button>
               )}
@@ -429,9 +425,9 @@ function LinksCard({ project, onSave }: { project: ProjectDetail; onSave: (p: Pr
       {adding && (
         <div className="mb-3 flex flex-col gap-2 rounded-xl border border-zinc-800 bg-zinc-950/60 p-2.5">
           <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="https://app.example.com" className={`${inputCls} py-1.5`} />
-          <div className="flex gap-2">
-            <input value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Label (e.g. Production)" className={`${inputCls} py-1.5`} />
-            <Select value={kind} onChange={setKind} className="w-32 shrink-0" ariaLabel="Link type" options={LINK_KINDS.map((k) => ({ value: k.id, label: k.label }))} />
+          <div className="flex flex-wrap gap-2">
+            <input value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Label (e.g. Production)" className={`${inputCls} min-w-0 flex-1 basis-full py-1.5 sm:basis-0`} />
+            <Select value={kind} onChange={setKind} className="w-32 flex-1 shrink-0 sm:flex-none" ariaLabel="Link type" options={LINK_KINDS.map((k) => ({ value: k.id, label: k.label }))} />
             <button type="button" onClick={add} disabled={!url.trim()} className="rounded-lg bg-brand-600 px-3 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
               Add
             </button>
@@ -450,7 +446,7 @@ function LinksCard({ project, onSave }: { project: ProjectDetail; onSave: (p: Pr
                 <span className="ml-1.5 text-xs text-zinc-500">{safeHost(l.url)}</span>
               </a>
               {!ro && (
-                <button type="button" onClick={() => onSave({ links: project.links.filter((x) => x.id !== l.id) })} className="text-zinc-600 opacity-0 group-hover:opacity-100 hover:text-red-400" title="Remove">
+                <button type="button" onClick={() => onSave({ links: project.links.filter((x) => x.id !== l.id) })} className="text-zinc-600 opacity-0 group-hover:opacity-100 touch:opacity-100 hover:text-red-400" title="Remove">
                   <Icon name="x" size={13} />
                 </button>
               )}
@@ -610,7 +606,7 @@ function SowItem({ sow, githubConfigured, onRun, onDetach }: { sow: SowSummary; 
           </div>
         </div>
         {!ro && (
-          <button type="button" onClick={onDetach} title="Remove from project (stays in the SOW library)" className="text-zinc-600 opacity-0 group-hover:opacity-100 hover:text-red-400">
+          <button type="button" onClick={onDetach} title="Remove from project (stays in the SOW library)" className="text-zinc-600 opacity-0 group-hover:opacity-100 touch:opacity-100 hover:text-red-400">
             <Icon name="x" size={14} />
           </button>
         )}
@@ -740,7 +736,7 @@ function Screenshot({ file, onChanged, onError }: { file: ProjectFile; onChanged
               Delete
             </button>
           ) : (
-            <button type="button" onClick={() => setConfirming(true)} title="Delete" className="p-1 text-zinc-600 opacity-0 group-hover:opacity-100 hover:text-red-400">
+            <button type="button" onClick={() => setConfirming(true)} title="Delete" className="p-1 text-zinc-600 opacity-0 group-hover:opacity-100 touch:opacity-100 hover:text-red-400">
               <Icon name="trash" size={13} />
             </button>
           )}
@@ -1061,7 +1057,7 @@ function AccessCard({
                     setTarget(v);
                     setConfirmMove(false);
                   }}
-                  className="w-64"
+                  className="w-full sm:w-64"
                   options={targets.map((o) => ({
                     value: o.id,
                     label: o.name,
@@ -1114,7 +1110,7 @@ function DangerZone({ project, onDeleted, onError }: { project: ProjectDetail; o
     }
   }
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-500/20 px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-500/20 px-4 py-3">
       <p className="text-xs text-zinc-500">
         Deleting removes the project&apos;s screenshots and documents. Its chats and SOWs are kept (detached from the project).
       </p>

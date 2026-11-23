@@ -103,7 +103,7 @@ function ListView({
   }, [sows, query]);
 
   return (
-    <div className="flex flex-col gap-4 p-5">
+    <div className="flex flex-col gap-4 p-4 sm:p-5">
       <p className="text-sm text-zinc-400">
         Upload a scope of work (SOW) to see how far your code is against it, or to find features from it that already exist in your other repositories.
       </p>
@@ -291,7 +291,7 @@ function SowRow({
         ))}
       </div>
       {canEdit && moveTargets.length > 0 && !moved && (
-        <div className="mt-2 flex items-center gap-2 text-[11px] text-zinc-500">
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
           <Select
             size="sm"
             value={moveTo}
@@ -346,7 +346,7 @@ function PasteView({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 p-5">
+    <div className="flex flex-col gap-4 p-4 sm:p-5">
       <label className={labelCls}>
         Title
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Acme customer portal – SOW v2" className={inputCls} />
@@ -387,7 +387,7 @@ function PreviewView({ id, onBack }: { id: string; onBack: () => void }) {
     api.sow(id).then(setSow, (err: Error) => setError(err.message));
   }, [id]);
   return (
-    <div className="flex flex-col gap-3 p-5">
+    <div className="flex flex-col gap-3 p-4 sm:p-5">
       <BackLink onClick={onBack} />
       {error && <p className="text-sm text-red-400">{error}</p>}
       {!sow && !error && <p className="text-sm text-zinc-500">Loading…</p>}
@@ -424,7 +424,7 @@ function StartView({ sow, onBack, onStart }: { sow: SowSummary; onBack: () => vo
   const toggle = (name: string) => setSelected((cur) => (isOn(name) ? cur.filter((s) => s.toLowerCase() !== name.toLowerCase()) : [...cur, name]));
 
   return (
-    <div className="flex flex-col gap-3 p-5">
+    <div className="flex flex-col gap-3 p-4 sm:p-5">
       <BackLink onClick={onBack} />
       <p className="text-sm text-zinc-400">
         Which repositories implement <span className="text-zinc-200">{sow.title}</span>? TEKI checks each requirement against their code and builds a project status report.
@@ -454,7 +454,7 @@ function StartView({ sow, onBack, onStart }: { sow: SowSummary; onBack: () => vo
           );
         })}
       </div>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-zinc-500">{selected.length} selected (max 10)</span>
         <button
           type="button"

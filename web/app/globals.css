@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `touch:` = devices without hover (phones, tablets). Use it to show controls that otherwise appear on hover. */
+@custom-variant touch (@media (hover: none));
+
 :root {
   /* Carbon: neutral near-black. Blue appears only in the logo's T and in accents. */
   --background: #0e0e10;
@@ -61,6 +64,20 @@ body {
 
 ::selection {
   background: rgb(2 119 189 / 0.4);
+}
+
+/* Phones: iOS zooms into any field under 16px when it's focused, and doesn't zoom back. Unlayered, so it beats text-sm/text-xs. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* No grey flash on tap. */
+button, a, label, summary {
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* ---------- Scrollbars ---------- */

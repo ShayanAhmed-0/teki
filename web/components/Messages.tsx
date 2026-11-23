@@ -96,7 +96,7 @@ function TableBlock({ children }: { children?: ReactNode }) {
   return (
     <div className="group/table">
       <table ref={ref}>{children}</table>
-      <div className="-mt-1 mb-2 flex justify-end opacity-0 transition group-hover/table:opacity-100 focus-within:opacity-100">
+      <div className="-mt-1 mb-2 flex justify-end opacity-0 transition group-hover/table:opacity-100 focus-within:opacity-100 touch:opacity-100">
         <ExportMenu
           label="Export table"
           title="Download this table"
@@ -278,7 +278,8 @@ export function AssistantMessage({
 
   return (
     <div className="group/msg flex gap-3">
-      <TekiMark size={28} decorative className="mt-0.5" />
+      {/* Phones: no avatar, so answers (code, tables) get the full width. */}
+      <TekiMark size={28} decorative className="mt-0.5 hidden shrink-0 sm:block" />
       <div className="min-w-0 flex-1">
         {trace.length > 0 && (
           <div className="mb-2 rounded-xl border border-zinc-800/80 bg-zinc-900/40 text-xs">
@@ -368,7 +369,7 @@ export function AssistantMessage({
         )}
 
         {!item.pending && (item.answer || item.done) && (
-          <div className="mt-1.5 flex items-center gap-2 opacity-0 transition group-hover/msg:opacity-100 focus-within:opacity-100">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 opacity-0 transition group-hover/msg:opacity-100 focus-within:opacity-100 touch:opacity-100">
             {item.answer && <CopyButton text={item.answer} label="Copy" />}
             {item.answer && (
               <ExportMenu

@@ -133,24 +133,24 @@ function OrgSettings({
   return (
     // Fixed minimum height so the modal (centred on screen) doesn't resize and make the tab bar jump between tabs.
     <div className="flex min-h-[min(600px,calc(85vh-3.5rem))] flex-col text-sm">
-      <div className="flex items-center gap-1 border-b border-zinc-800 px-5 pt-3">
+      <div className="teki-scroll flex items-center gap-1 overflow-x-auto border-b border-zinc-800 px-3 pt-3 sm:px-5">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => onTab(t.id)}
-            className={`-mb-px border-b-2 px-3 py-2 text-xs font-medium ${tab === t.id ? "border-brand-500 text-zinc-100" : "border-transparent text-zinc-500 hover:text-zinc-300"}`}
+            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-xs font-medium whitespace-nowrap ${tab === t.id ? "border-brand-500 text-zinc-100" : "border-transparent text-zinc-500 hover:text-zinc-300"}`}
           >
             {t.label}
           </button>
         ))}
         <span className="flex-1" />
-        <span className="mb-1.5 flex items-center gap-1.5 text-[11px] text-zinc-500">
+        <span className="mb-1.5 hidden shrink-0 items-center gap-1.5 text-[11px] whitespace-nowrap text-zinc-500 sm:flex">
           You&apos;re <RoleBadge role={org.role} />
         </span>
       </div>
 
-      <div className="flex flex-col gap-6 p-5">
+      <div className="flex flex-col gap-6 p-4 sm:p-5">
         {error && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
 
         {tab === "overview" && <OverviewTab org={org} onTab={onTab} onOpenGitHub={onOpenGitHub} onAskHelp={onAskHelp} />}
@@ -452,7 +452,7 @@ function InviteForm({
           if (email.trim()) void invite();
         }}
       >
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="teammate@company.com" className={`${inputCls.replace("w-full ", "")} min-w-56 flex-1`} />
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="teammate@company.com" className={`${inputCls.replace("w-full ", "")} min-w-0 basis-full flex-1 sm:min-w-56 sm:basis-0`} />
         <Select
           value={role}
           onChange={setRole}
@@ -585,16 +585,16 @@ function RoleTable() {
     <section>
       <h3 className="mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">What each role can do</h3>
       <div className="overflow-hidden rounded-xl border border-zinc-800 text-xs">
-        <div className="grid grid-cols-[1fr_repeat(4,4.5rem)] bg-zinc-900 px-3 py-2 text-zinc-400">
+        <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,3.25rem)] gap-x-1 sm:grid-cols-[1fr_repeat(4,4.5rem)] bg-zinc-900 px-3 py-2 text-zinc-400">
           <span />
           {(["viewer", "member", "admin", "owner"] as const).map((r) => (
-            <span key={r} className="text-center">
+            <span key={r} className="text-center text-[11px] sm:text-xs">
               {ROLE_INFO[r].label}
             </span>
           ))}
         </div>
         {rows.map(([label, min]) => (
-          <div key={label} className="grid grid-cols-[1fr_repeat(4,4.5rem)] border-t border-zinc-800 px-3 py-2 text-zinc-300">
+          <div key={label} className="grid grid-cols-[minmax(0,1fr)_repeat(4,3.25rem)] gap-x-1 sm:grid-cols-[1fr_repeat(4,4.5rem)] border-t border-zinc-800 px-3 py-2 text-zinc-300">
             <span>{label}</span>
             {(["viewer", "member", "admin", "owner"] as const).map((r) => (
               <span key={r} className="flex justify-center">
@@ -635,7 +635,7 @@ function DangerZone({ orgId, orgName, role, personal, me, onError }: { orgId: st
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-red-500/20 p-4">
       {role !== "owner" ? (
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-zinc-400">Leave {orgName}. You lose access to its projects, repositories and your chats in it.</p>
           <button type="button" className={danger} onClick={leave}>
             Leave organization
@@ -676,7 +676,7 @@ export function CreateOrgModal({ open, onClose }: { open: boolean; onClose: () =
   return (
     <Modal open={open} onClose={onClose} title="Create a team organization">
       <form
-        className="flex flex-col gap-4 p-5"
+        className="flex flex-col gap-4 p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (name.trim()) void create();
@@ -727,7 +727,7 @@ export function InviteAcceptModal({ token, user, onClose }: { token: string; use
 
   return (
     <Modal open onClose={onClose} title="Invitation">
-      <div className="flex flex-col gap-4 p-5 text-sm">
+      <div className="flex flex-col gap-4 p-4 sm:p-5 text-sm">
         {!preview && !error && <p className="text-zinc-500">Loading…</p>}
         {preview && (
           <>

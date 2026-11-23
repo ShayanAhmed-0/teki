@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -13,6 +13,14 @@ export const metadata: Metadata = {
   openGraph: { siteName: "TEKI", type: "website" },
   // Large preview card on X (the image itself comes from app/opengraph-image.tsx).
   twitter: { card: "summary_large_image" },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // The on-screen keyboard shrinks the layout (Chrome/Android), so the chat composer stays above it.
+  interactiveWidget: "resizes-content",
+  themeColor: "#0e0e10",
 };
 
 const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("teki-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;

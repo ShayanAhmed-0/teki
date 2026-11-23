@@ -155,6 +155,24 @@ export function Icon({ name, size = 16, ...props }: { name: IconName; size?: num
   );
 }
 
+// ---------- Header: show the sidebar ----------
+
+/** Opens the sidebar: always shown on phones (where it is a drawer), on desktop only while the sidebar is collapsed. */
+export function SidebarButton({ sidebarHidden, onClick }: { sidebarHidden: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title="Show sidebar"
+      aria-label="Show sidebar"
+      className={`-ml-1.5 shrink-0 rounded-md p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 md:ml-0 md:p-1.5 md:text-zinc-500 ${sidebarHidden ? "" : "md:hidden"}`}
+    >
+      <Icon name="menu" size={18} className="md:hidden" />
+      <Icon name="sidebar" className="hidden md:block" />
+    </button>
+  );
+}
+
 // ---------- Modal ----------
 
 export function Modal({
@@ -182,13 +200,13 @@ export function Modal({
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className={`m-auto max-h-[85vh] w-[calc(100%-2rem)] ${wide ? "max-w-3xl" : "max-w-lg"} overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm`}
+      className={`m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] sm:max-h-[85dvh] sm:w-[calc(100%-2rem)] ${wide ? "max-w-3xl" : "max-w-lg"} overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm`}
     >
       {open && (
-        <div className="flex max-h-[85vh] flex-col">
-          <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-3.5">
-            <h2 className="text-base font-semibold">{title}</h2>
-            <button type="button" onClick={onClose} className="rounded-md p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100" aria-label="Close">
+        <div className="flex max-h-[calc(100dvh-1rem)] flex-col sm:max-h-[85dvh]">
+          <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-4 py-3 sm:px-5 sm:py-3.5">
+            <h2 className="min-w-0 truncate text-base font-semibold">{title}</h2>
+            <button type="button" onClick={onClose} className="shrink-0 rounded-md p-1.5 text-zinc-400 sm:p-1 hover:bg-zinc-800 hover:text-zinc-100" aria-label="Close">
               <Icon name="x" />
             </button>
           </div>

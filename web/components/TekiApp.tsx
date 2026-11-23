@@ -72,7 +72,10 @@ function Shell({ status, user }: { status: Status; user: User }) {
   const [projectId, setProjectId] = useState<string | null>(initial.chat ? null : initial.project);
   /** Bumped for "New chat" so the view starts fresh (draft repos, scroll, composer). */
   const [viewKey, setViewKey] = useState(0);
+  /** Desktop: sidebar collapsed. Phones always start with it closed (it opens as a drawer, see navOpen). */
   const [sidebarHidden, setSidebarHidden] = useState(false);
+  /** Phones/narrow windows: the sidebar drawer is open. */
+  const [navOpen, setNavOpen] = useState(false);
   const [sowLibraryOpen, setSowLibraryOpen] = useState(false);
   // A just-created organization opens on its setup checklist (/app?org=setup).
   const [orgModalOpen, setOrgModalOpen] = useState(initial.org === "setup");
@@ -97,11 +100,13 @@ function Shell({ status, user }: { status: Status; user: User }) {
     if (window.location.pathname + window.location.search !== url) window.history.replaceState(null, "", url);
   }, [chatId, projectId]);
 
-  // Keyboard: Ctrl/Cmd+Shift+O new chat, Ctrl/Cmd+, settings.
+  // Keyboard: Ctrl/Cmd+Shift+O new chat, Ctrl/Cmd+, settings, Escape closes the phone drawer.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.shiftKey && e.key.toLowerCase() === "o") {
+      if (e.key === "Escape" && navOpen) {
+        setNavOpen(false);
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === "o") {
         e.preventDefault();
         newChat();
       } else if (mod && e.key === ",") {
@@ -119,6 +124,7 @@ function Shell({ status, user }: { status: Status; user: User }) {
 
   /** Open a fresh chat view, optionally pre-attached to a project / SOW / repos (and auto-sending a prompt). */
   function startChat(s: ChatStart | null) {
+    setNavOpen(false);
     setProjectId(null);
     setChatId(null);
     setStart(s);
@@ -126,12 +132,14 @@ function Shell({ status, user }: { status: Status; user: User }) {
   }
 
   function openChat(id: string) {
+    setNavOpen(false);
     setProjectId(null);
     setStart(null);
     setChatId(id);
   }
 
   function openProject(id: string) {
+    setNavOpen(false);
     setChatId(null);
     setStart(null);
     setProjectId(id);
@@ -144,24 +152,52 @@ function Shell({ status, user }: { status: Status; user: User }) {
   }
 
   function openOrg(tab: OrgTab = "overview") {
+    setNavOpen(false);
     setOrgTab(tab);
     setOrgModalOpen(true);
   }
 
   function openSettings(tab?: SettingsTab) {
     if (tab) setSettingsTab(tab);
+    setNavOpen(false);
     setSettingsOpen(true);
+  }
+
+  function openSowLibrary() {
+    setNavOpen(false);
+    setSowLibraryOpen(true);
+  }
+
+  /** The header menu button: opens the drawer on phones, un-collapses the sidebar on desktop. */
+  function showSidebar() {
+    if (isDesktop()) setSidebarHidden(false);
+    else setNavOpen(true);
+  }
+
+  function hideSidebar() {
+    if (isDesktop()) setSidebarHidden(true);
+    else setNavOpen(false);
   }
 
   return (
     <div className="flex h-full overflow-hidden">
-      {!sidebarHidden && (
+      {/* Phones: the sidebar is an off-canvas drawer over a dimmed backdrop. Desktop (md+): a column, collapsible. */}
+      <div
+        aria-hidden
+        onClick={() => setNavOpen(false)}
+        className={`fixed inset-0 z-40 bg-black/60 transition-opacity duration-200 md:hidden ${navOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      />
+      <div
+        className={`fixed inset-y-0 left-0 z-50 h-full w-[min(18rem,86vw)] shadow-2xl shadow-black/60 transition-[translate,visibility] duration-200 ease-out md:static md:z-auto md:w-auto md:translate-x-0 md:shadow-none md:transition-none ${
+          navOpen ? "translate-x-0" : "invisible -translate-x-full md:visible"
+        } ${sidebarHidden ? "md:hidden" : ""}`}
+      >
         <Sidebar
           activeId={projectId ? null : chatId}
           activeProjectId={projectId}
           onOpenProject={openProject}
           onOpenOrg={() => openOrg()}
-          onCreateOrg={() => setCreateOrgOpen(true)}
+          onCreateOrg={() => (setNavOpen(false), setCreateOrgOpen(true))}
           onAskTeki={askTeki}
           status={status}
           user={user}
@@ -169,11 +205,11 @@ function Shell({ status, user }: { status: Status; user: User }) {
           modelProblem={Boolean(provider.problem)}
           onSelect={openChat}
           onNewChat={newChat}
-          onOpenSowLibrary={() => setSowLibraryOpen(true)}
+          onOpenSowLibrary={openSowLibrary}
           onOpenSettings={openSettings}
-          onCollapse={() => setSidebarHidden(true)}
+          onCollapse={hideSidebar}
         />
-      )}
+      </div>
       {projectId ? (
         <ProjectView
           key={projectId}
@@ -181,7 +217,7 @@ function Shell({ status, user }: { status: Status; user: User }) {
           userId={user.id}
           githubConfigured={status.githubConfigured}
           sidebarHidden={sidebarHidden}
-          onShowSidebar={() => setSidebarHidden(false)}
+          onShowSidebar={showSidebar}
           onOpenChat={openChat}
           onStartChat={(s) => startChat({ projectId: s.projectId, repos: s.repos, sow: s.sow ?? null, prompt: s.prompt })}
           onDeleted={newChat}
@@ -193,9 +229,9 @@ function Shell({ status, user }: { status: Status; user: User }) {
           onChatCreated={setChatId}
           githubConfigured={status.githubConfigured}
           sidebarHidden={sidebarHidden}
-          onShowSidebar={() => setSidebarHidden(false)}
+          onShowSidebar={showSidebar}
           onOpenSettings={openSettings}
-          onOpenSowLibrary={() => setSowLibraryOpen(true)}
+          onOpenSowLibrary={openSowLibrary}
           onOpenProject={openProject}
           onOpenOrgSetup={() => openOrg("overview")}
           start={start}
@@ -236,6 +272,11 @@ function Shell({ status, user }: { status: Status; user: User }) {
       />
     </div>
   );
+}
+
+/** Same breakpoint as Tailwind md: (768px), where the sidebar stops being a drawer. */
+function isDesktop() {
+  return window.matchMedia("(min-width: 768px)").matches;
 }
 
 function BackendDown({ error }: { error: string }) {

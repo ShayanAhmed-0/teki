@@ -77,8 +77,9 @@ export default function Composer({
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
   }, [text]);
 
+  // Not on phones: focusing pops the keyboard up over a chat the person may only want to read.
   useEffect(() => {
-    textarea.current?.focus();
+    if (!window.matchMedia("(hover: none)").matches) textarea.current?.focus();
   }, []);
 
   function submit() {
@@ -89,8 +90,9 @@ export default function Composer({
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-4">
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 shadow-lg shadow-black/20 backdrop-blur transition focus-within:border-zinc-700">
+    <div className="mx-auto w-full max-w-3xl px-3 pb-3 sm:px-4 sm:pb-4">
+      {/* relative: on phones the pickers open across the whole composer instead of from their (narrow) buttons. */}
+      <div className="relative rounded-2xl border border-zinc-800 bg-zinc-900/80 shadow-lg shadow-black/20 backdrop-blur transition focus-within:border-zinc-700">
         <div className={`flex flex-wrap items-center gap-1.5 px-3 pt-2.5 ${help ? "hidden" : ""}`}>
           {repos.map((r) => (
             <RepoChip
@@ -100,7 +102,7 @@ export default function Composer({
               onRef={(ref) => onReposChange(repos.map((x) => (x === r ? { fullName: r.fullName, ...(ref ? { ref } : {}) } : x)))}
             />
           ))}
-          <div className="relative">
+          <div className="sm:relative">
             <button
               type="button"
               onClick={() => (githubConfigured ? setPickerOpen((o) => !o) : onConnectGitHub())}
@@ -123,7 +125,7 @@ export default function Composer({
           {sow ? (
             <SowChip sow={sow} onMode={(mode) => onSowChange({ ...sow, mode })} onRemove={() => onSowChange(null)} />
           ) : (
-            <div className="relative">
+            <div className="sm:relative">
               <button
                 type="button"
                 onClick={() => setSowPickerOpen((o) => !o)}
@@ -180,7 +182,7 @@ export default function Composer({
                 ? `Ask about ${repos.length === 1 ? repos[0]!.fullName.split("/")[1] : `${repos.length} repositories`}…`
                 : "Ask about any of your repositories…"
             }
-            className="teki-scroll max-h-60 min-h-[2.5rem] flex-1 resize-none bg-transparent py-2 text-[0.95rem] leading-relaxed text-zinc-100 placeholder:text-zinc-500 outline-none"
+            className="teki-scroll max-h-40 min-h-[2.5rem] min-w-0 flex-1 resize-none sm:max-h-60 bg-transparent py-2 text-[0.95rem] leading-relaxed text-zinc-100 placeholder:text-zinc-500 outline-none"
           />
           {busy ? (
             <button
@@ -232,17 +234,17 @@ function RepoChip({ repo, onRemove, onRef }: { repo: RepoRef; onRemove: () => vo
 
   const [owner, name] = repo.fullName.split("/");
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="min-w-0 max-w-full sm:relative">
       <div className="flex items-center rounded-lg bg-zinc-800/80 text-xs text-zinc-200 ring-1 ring-zinc-700/60">
-        <button type="button" onClick={toggle} className="flex items-center gap-1.5 py-1 pr-1 pl-2 hover:text-white" title={`${repo.fullName} – change branch`}>
-          <Icon name="repo" size={12} className="text-zinc-400" />
-          <span>
-            <span className="text-zinc-500">{owner}/</span>
+        <button type="button" onClick={toggle} className="flex min-w-0 items-center gap-1.5 py-1 pr-1 pl-2 hover:text-white" title={`${repo.fullName} – change branch`}>
+          <Icon name="repo" size={12} className="shrink-0 text-zinc-400" />
+          <span className="min-w-0 truncate">
+            <span className="hidden text-zinc-500 sm:inline">{owner}/</span>
             {name}
           </span>
-          <span className="flex items-center gap-0.5 text-zinc-500">
-            <Icon name="branch" size={11} />
-            {repo.ref ?? "default"}
+          <span className="flex min-w-0 items-center gap-0.5 text-zinc-500">
+            <Icon name="branch" size={11} className="shrink-0" />
+            <span className="max-w-[6rem] truncate sm:max-w-[10rem]">{repo.ref ?? "default"}</span>
           </span>
         </button>
         <button type="button" onClick={onRemove} className="rounded-r-lg px-1.5 py-1 text-zinc-500 hover:text-zinc-100" title="Remove">
@@ -250,7 +252,7 @@ function RepoChip({ repo, onRemove, onRef }: { repo: RepoRef; onRemove: () => vo
         </button>
       </div>
       {open && (
-        <div className="teki-scroll absolute bottom-full left-0 z-30 mb-2 max-h-64 w-56 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950 p-1 shadow-2xl">
+        <div className="teki-scroll absolute bottom-full left-0 z-30 mb-2 max-h-64 w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950 p-1 shadow-2xl">
           <div className="px-2 py-1 text-[11px] text-zinc-500">Branch</div>
           <BranchItem label="Default branch" active={!repo.ref} onClick={() => (onRef(undefined), setOpen(false))} />
           {error && <div className="px-2 py-1 text-xs text-red-400">{error}</div>}
@@ -332,7 +334,7 @@ export function RepoPicker({
   return (
     <div
       ref={ref}
-      className={`absolute left-0 z-30 flex max-h-[60vh] w-[22rem] flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl ${
+      className={`absolute left-0 z-30 flex max-h-[60dvh] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl ${
         placement === "up" ? "bottom-full mb-2" : "top-full mt-2"
       }`}
     >
@@ -401,9 +403,9 @@ function SowChip({ sow, onMode, onRemove }: { sow: SowRef; onMode: (mode: SowMod
   const ref = useRef<HTMLDivElement>(null);
   useOutsideClose(ref, open, () => setOpen(false));
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="min-w-0 max-w-full sm:relative">
       <div className="flex items-center rounded-lg bg-brand-500/15 text-xs text-brand-100 ring-1 ring-brand-500/30">
-        <button type="button" onClick={() => setOpen((o) => !o)} className="flex max-w-[16rem] items-center gap-1.5 py-1 pr-1 pl-2" title={`${sow.title} – change mode`}>
+        <button type="button" onClick={() => setOpen((o) => !o)} className="flex max-w-[13rem] min-w-0 items-center gap-1.5 py-1 pr-1 pl-2 sm:max-w-[16rem]" title={`${sow.title} – change mode`}>
           <Icon name="file" size={12} className="shrink-0 text-brand-300" />
           <span className="truncate">{sow.title}</span>
           <span className="shrink-0 text-brand-300/70">· {MODE_LABELS[sow.mode].short}</span>
@@ -413,7 +415,7 @@ function SowChip({ sow, onMode, onRemove }: { sow: SowRef; onMode: (mode: SowMod
         </button>
       </div>
       {open && (
-        <div className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-xl border border-zinc-800 bg-zinc-950 p-1 shadow-2xl">
+        <div className="absolute bottom-full left-0 z-30 mb-2 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-zinc-800 bg-zinc-950 p-1 shadow-2xl">
           {(["coverage", "reuse"] as const).map((m) => (
             <button
               key={m}
@@ -448,7 +450,7 @@ function SowPicker({
   const ref = useRef<HTMLDivElement>(null);
   useOutsideClose(ref, true, onClose);
   return (
-    <div ref={ref} className="absolute bottom-full left-0 z-30 mb-2 flex max-h-[60vh] w-[22rem] flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+    <div ref={ref} className="absolute bottom-full left-0 z-30 mb-2 flex max-h-[60dvh] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl">
       <div className="flex gap-1 border-b border-zinc-800 p-1.5">
         {(["coverage", "reuse"] as const).map((m) => (
           <button

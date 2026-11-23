@@ -96,7 +96,7 @@ export default function Sidebar({
   }, [summaries, query, projectNames]);
 
   return (
-    <aside className="flex h-full w-72 shrink-0 flex-col border-r border-zinc-800/80 bg-zinc-950">
+    <aside className="flex h-full w-full shrink-0 flex-col border-r border-zinc-800/80 bg-zinc-950 md:w-72">
       <div className="flex items-center justify-between px-4 pt-4 pb-3">
         <div>
           {/* Small screens: the square icon. Larger screens: the TEKI wordmark on its own (same rule as the landing nav). */}
@@ -104,8 +104,9 @@ export default function Sidebar({
           <TekiWordmark height={20} className="hidden sm:block" />
           <div className="mt-1.5 text-[10px] tracking-wide text-zinc-500">Technically Eligible Knowledge Interface</div>
         </div>
-        <button type="button" onClick={onCollapse} title="Hide sidebar" className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200">
-          <Icon name="sidebar" />
+        <button type="button" onClick={onCollapse} title="Hide sidebar" aria-label="Hide sidebar" className="rounded-md p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 md:p-1.5 md:text-zinc-500">
+          <Icon name="x" size={18} className="md:hidden" />
+          <Icon name="sidebar" className="hidden md:block" />
         </button>
       </div>
 
@@ -149,7 +150,7 @@ export default function Sidebar({
           <div className="sticky top-0 z-10 flex items-center justify-between bg-zinc-950/95 px-2 py-1 backdrop-blur">
             <span className="text-[11px] font-medium tracking-wide text-zinc-500">Projects</span>
             {canEdit && (
-              <button type="button" onClick={() => setCreating(true)} title="New project" className="rounded p-0.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200">
+              <button type="button" onClick={() => setCreating(true)} title="New project" aria-label="New project" className="rounded p-1.5 text-zinc-500 md:p-0.5 hover:bg-zinc-800 hover:text-zinc-200">
                 <Icon name="plus" size={13} />
               </button>
             )}
@@ -377,7 +378,7 @@ function NewProjectModal({ open, onClose, onCreated }: { open: boolean; onClose:
   return (
     <Modal open={open} onClose={onClose} title="New project">
       <form
-        className="flex flex-col gap-4 p-5"
+        className="flex flex-col gap-4 p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (name.trim()) void create();
@@ -477,7 +478,7 @@ function ChatRow({
           className="m-1 w-full rounded-md border border-brand-500 bg-zinc-900 px-2 py-1 text-sm outline-none"
         />
       ) : (
-        <button type="button" onClick={onSelect} className="flex min-w-0 flex-1 flex-col items-start px-3 py-2 text-left">
+        <button type="button" onClick={onSelect} className={`flex min-w-0 flex-1 flex-col items-start px-3 py-2 text-left ${active ? "touch:pr-20" : ""}`}>
           <span className="flex w-full items-center gap-1.5">
             {busy && <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-brand-400" />}
             <span className="truncate">{summary.title}</span>
@@ -499,7 +500,7 @@ function ChatRow({
         </button>
       )}
       {!editing && (
-        <div className={`absolute right-1 flex items-center gap-0.5 rounded-md bg-inherit pl-2 ${confirming ? "flex" : "hidden group-hover:flex"}`}>
+        <div className={`absolute right-1 flex items-center gap-0.5 rounded-md bg-inherit pl-2 ${confirming ? "flex" : `hidden group-hover:flex ${active ? "touch:flex" : ""}`}`}>
           {confirming ? (
             <button type="button" onClick={remove} className="rounded-md bg-red-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-red-500">
               Delete
@@ -529,7 +530,7 @@ function ChatRow({
 function UserMenu({ user }: { user: User }) {
   const [signingOut, setSigningOut] = useState(false);
   const initials = user.name
-    .split(/s+/)
+    .split(/\s+/)
     .map((p) => p[0])
     .join("")
     .slice(0, 2)

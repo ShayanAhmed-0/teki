@@ -14,7 +14,7 @@ import { AssistantMessage, UserMessage } from "./Messages";
 import ProjectStatus from "./ProjectStatus";
 import ExportMenu from "./ExportMenu";
 import { downloadFile } from "@/lib/download";
-import { Icon } from "./ui";
+import { Icon, SidebarButton } from "./ui";
 import { TekiMark } from "@/components/brand/Logo";
 
 const SUGGESTIONS = [
@@ -203,15 +203,11 @@ export default function ChatView({
 
   return (
     <main className="relative flex h-full min-w-0 flex-1 flex-col bg-[radial-gradient(ellipse_at_top,rgba(2,119,189,0.04),transparent_60%)]">
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-zinc-800/60 px-4">
-        {sidebarHidden && (
-          <button type="button" onClick={onShowSidebar} title="Show sidebar" className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200">
-            <Icon name="sidebar" />
-          </button>
-        )}
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-zinc-800/60 px-3 sm:px-4">
+        <SidebarButton sidebarHidden={sidebarHidden} onClick={onShowSidebar} />
         {help && (
           <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-500/10 px-2 py-1 text-xs text-brand-200 ring-1 ring-brand-500/25">
-            <Icon name="help" size={12} /> TEKI help
+            <Icon name="help" size={12} /> <span className="hidden sm:inline">TEKI help</span>
           </span>
         )}
         {projectId && (
@@ -219,7 +215,7 @@ export default function ChatView({
             type="button"
             onClick={() => onOpenProject(projectId)}
             title="Open project"
-            className="flex max-w-[35%] shrink-0 items-center gap-1.5 rounded-lg bg-brand-500/10 px-2 py-1 text-xs text-brand-200 ring-1 ring-brand-500/25 hover:bg-brand-500/20"
+            className="flex max-w-[35%] min-w-0 shrink-0 items-center gap-1.5 rounded-lg bg-brand-500/10 px-2 py-1 text-xs text-brand-200 ring-1 ring-brand-500/25 hover:bg-brand-500/20"
           >
             <Icon name="folder" size={12} />
             <span className="truncate">{projectName ?? "Project"}</span>
@@ -228,6 +224,7 @@ export default function ChatView({
         <h1 className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-200">{title}</h1>
         {chatId && !empty && (
           <ExportMenu
+            compact
             label="Export chat"
             title="Download this whole chat"
             formats={["pdf", "docx", "md"]}
@@ -237,19 +234,19 @@ export default function ChatView({
         <button
           type="button"
           onClick={() => onOpenSettings("model")}
-          className={`flex max-w-[45%] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
+          className={`flex shrink-0 items-center gap-1.5 rounded-lg border p-1.5 text-xs transition sm:max-w-[45%] sm:shrink sm:px-2.5 sm:py-1 ${
             provider.problem ? "border-amber-500/40 text-amber-300 hover:bg-amber-500/10" : "border-zinc-800 text-zinc-300 hover:bg-zinc-800"
           }`}
           title="Model settings"
         >
           <Icon name="sparkle" size={13} />
-          <span className="truncate">{provider.problem ? "Set up model" : `${provider.preset.label.replace(/ \(.*\)$/, "")} · ${provider.settings.model}`}</span>
-          <Icon name="chevronDown" size={12} />
+          <span className="hidden truncate sm:inline">{provider.problem ? "Set up model" : `${provider.preset.label.replace(/ \(.*\)$/, "")} · ${provider.settings.model}`}</span>
+          <Icon name="chevronDown" size={12} className="hidden sm:block" />
         </button>
       </header>
 
       <div ref={scrollRef} className="teki-scroll min-h-0 flex-1 overflow-y-auto scroll-smooth">
-        <div ref={contentRef} className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-4 pt-8 pb-6">
+        <div ref={contentRef} className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-3 pt-6 pb-6 sm:px-4 sm:pt-8">
           {chat.loading && <div className="py-20 text-center text-sm text-zinc-500">Loading chat…</div>}
           {chat.error && <div className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">{chat.error}</div>}
 
@@ -258,16 +255,16 @@ export default function ChatView({
           )}
 
           {!chat.loading && empty && help && (
-            <div className="flex flex-col items-center pt-[8vh] text-center">
+            <div className="flex flex-col items-center pt-[4vh] text-center sm:pt-[8vh]">
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-600 text-white">
                 <Icon name="help" size={24} />
               </div>
-              <h2 className="text-2xl font-semibold text-zinc-100">Ask about TEKI</h2>
+              <h2 className="text-xl font-semibold text-balance text-zinc-100 sm:text-2xl">Ask about TEKI</h2>
               <p className="mt-2 max-w-md text-sm text-zinc-500">
                 Questions about using TEKI itself: organizations and roles, inviting people, connecting GitHub, projects, SOWs, settings. TEKI knows your current setup
                 {org ? ` in “${org.name}”` : ""}.
               </p>
-              <div className="mt-8 grid w-full gap-2 sm:grid-cols-2">
+              <div className="mt-6 grid w-full gap-2 sm:mt-8 sm:grid-cols-2">
                 {HELP_SUGGESTIONS.map((s) => (
                   <button
                     key={s.title}
@@ -284,7 +281,7 @@ export default function ChatView({
           )}
 
           {!chat.loading && empty && !sow && !help && githubConfigured && repoCount === 0 && (
-            <div className="flex flex-col items-center pt-[8vh] text-center">
+            <div className="flex flex-col items-center pt-[4vh] text-center sm:pt-[8vh]">
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-800 text-zinc-300">
                 <Icon name="github" size={22} />
               </div>
@@ -305,9 +302,9 @@ export default function ChatView({
           )}
 
           {!chat.loading && empty && !sow && !help && !(githubConfigured && repoCount === 0) && (
-            <div className="flex flex-col items-center pt-[8vh] text-center">
+            <div className="flex flex-col items-center pt-[4vh] text-center sm:pt-[8vh]">
               <TekiMark size={48} decorative className="mb-4" />
-              <h2 className="text-2xl font-semibold text-zinc-100">
+              <h2 className="text-xl font-semibold text-balance text-zinc-100 sm:text-2xl">
                 {projectName ? `Ask about ${projectName}` : "What do you want to know about your code?"}
               </h2>
               <p className="mt-2 max-w-md text-sm text-zinc-500">
@@ -322,7 +319,7 @@ export default function ChatView({
                   <Icon name="github" /> Connect GitHub
                 </button>
               ) : (
-                <div className="mt-8 grid w-full gap-2 sm:grid-cols-2">
+                <div className="mt-6 grid w-full gap-2 sm:mt-8 sm:grid-cols-2">
                   {SUGGESTIONS.map((s) => (
                     <button
                       key={s.title}
@@ -360,14 +357,14 @@ export default function ChatView({
         <button
           type="button"
           onClick={() => scrollToBottom()}
-          className="absolute bottom-40 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900/95 px-3 py-1.5 text-xs text-zinc-200 shadow-lg backdrop-blur hover:bg-zinc-800"
+          className="absolute bottom-36 left-1/2 sm:bottom-40 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900/95 px-3 py-1.5 text-xs text-zinc-200 shadow-lg backdrop-blur hover:bg-zinc-800"
         >
           <Icon name="arrowDown" size={13} /> {chat.busy ? "Follow answer" : "Jump to latest"}
         </button>
       )}
 
       {repoError && (
-        <div className="mx-auto w-full max-w-3xl px-4">
+        <div className="mx-auto w-full max-w-3xl px-3 sm:px-4">
           <p className="mb-2 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300">{repoError}</p>
         </div>
       )}

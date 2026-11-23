@@ -57,14 +57,14 @@ export default function SettingsModal({
   ];
   return (
     <Modal open={open} onClose={onClose} title="Settings" wide>
-      <div className="flex min-h-[420px] flex-col sm:flex-row">
-        <nav className="flex shrink-0 gap-1 border-b border-zinc-800 p-2 sm:w-44 sm:flex-col sm:border-r sm:border-b-0">
+      <div className="flex flex-col sm:min-h-[420px] sm:flex-row">
+        <nav className="teki-scroll flex shrink-0 gap-1 overflow-x-auto border-b border-zinc-800 p-2 sm:w-44 sm:flex-col sm:border-r sm:border-b-0">
           {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => onTab(t.id)}
-              className={`rounded-lg px-3 py-2 text-left text-sm transition ${
+              className={`shrink-0 rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap transition ${
                 tab === t.id ? "bg-zinc-800 font-medium text-zinc-100" : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
               }`}
             >
@@ -72,7 +72,7 @@ export default function SettingsModal({
             </button>
           ))}
         </nav>
-        <div className="min-w-0 flex-1 p-5">
+        <div className="min-w-0 flex-1 p-4 sm:p-5">
           {tab === "account" && <AccountTab user={user} authError={authError} />}
           {tab === "model" && <ModelTab />}
           {tab === "github" && <GitHubTab status={status} user={user} installResult={installResult} />}
@@ -331,7 +331,7 @@ function ModelTab() {
       {preset.kind === "anthropic" && (
         <div className={labelCls}>
           Effort
-          <div className="grid grid-cols-5 gap-1 rounded-lg border border-zinc-800 bg-zinc-900 p-1">
+          <div className="grid grid-cols-3 gap-1 rounded-lg sm:grid-cols-5 border border-zinc-800 bg-zinc-900 p-1">
             {EFFORTS.map((e) => (
               <button
                 key={e.value}
@@ -577,7 +577,7 @@ function GitHubTab({ status, user, installResult }: { status: Status; user: User
           <div className="mb-2 text-xs font-medium text-zinc-400">Not connected to any TEKI organization</div>
           <ul className="divide-y divide-zinc-800 rounded-xl border border-dashed border-zinc-700">
             {unclaimed.map((i) => (
-              <li key={i.id} className="flex items-center justify-between px-4 py-2.5">
+              <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                 <span>
                   {i.account} <span className="text-xs text-zinc-500">({i.accountType})</span>
                 </span>

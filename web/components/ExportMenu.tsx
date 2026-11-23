@@ -15,7 +15,10 @@ export default function ExportMenu({
   title = "Download as a file",
   align = "right",
   className = "",
+  compact = false,
 }: {
+  /** Phones: icon only (the label shows from sm: up). */
+  compact?: boolean;
   formats: ExportFormat[];
   onPick: (format: ExportFormat) => Promise<void>;
   label?: string;
@@ -64,10 +67,11 @@ export default function ExportMenu({
         aria-expanded={open}
         disabled={busy !== null}
         onClick={() => setOpen((o) => !o)}
+        aria-label={label}
         className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-60"
       >
         <Icon name={busy ? "refresh" : "download"} size={13} className={busy ? "animate-spin" : ""} />
-        {busy ? `Preparing ${FORMAT_LABELS[busy].split(" ")[0]}…` : label}
+        <span className={compact ? "hidden sm:inline" : ""}>{busy ? `Preparing ${FORMAT_LABELS[busy].split(" ")[0]}…` : label}</span>
       </button>
       {open && (
         <div role="menu" className={`absolute top-full z-30 mt-1 min-w-36 rounded-lg border border-zinc-800 bg-zinc-900 p-1 shadow-xl shadow-black/40 ${align === "right" ? "right-0" : "left-0"}`}>
@@ -84,7 +88,7 @@ export default function ExportMenu({
           ))}
         </div>
       )}
-      {error && <div className={`absolute top-full z-30 mt-1 w-64 rounded-lg bg-red-500/15 px-2.5 py-1.5 text-xs text-red-300 ring-1 ring-red-500/30 ${align === "right" ? "right-0" : "left-0"}`}>{error}</div>}
+      {error && <div className={`absolute top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] rounded-lg bg-red-500/15 px-2.5 py-1.5 text-xs text-red-300 ring-1 ring-red-500/30 ${align === "right" ? "right-0" : "left-0"}`}>{error}</div>}
     </div>
   );
 }
